@@ -1088,20 +1088,50 @@ def memory_auth_failure(error):
     }), 401
 
 
+def memory_log_storage_failure(operation_id, operation, stage, error):
+    app.logger.error(
+        "account_memory_failure operation_id=%s operation=%s stage=%s error_type=%s",
+        operation_id,
+        operation,
+        stage,
+        type(error).__name__,
+    )
+
+
+def memory_storage_failure_response(operation_id, operation, stage, error):
+    memory_log_storage_failure(operation_id, operation, stage, error)
+    action = {
+        "read": "loaded",
+        "save": "saved",
+        "update": "updated",
+        "delete": "deleted",
+    }.get(operation, "completed")
+    return jsonify({
+        "success": False,
+        "code": "MEMORY_STORAGE_UNAVAILABLE",
+        "operation_id": operation_id,
+        "message": f"Account memory could not be {action} right now. Reference: {operation_id}.",
+    }), 503
+
+
 @app.route("/api/memory", methods=["GET", "POST"])
 def memory_collection():
     account, error = mi_get_verified_account()
     if error or not account:
         return memory_auth_failure(error)
+    operation_id = uuid.uuid4().hex[:16]
+    operation = "read" if request.method == "GET" else "save"
+    stage = "resolve_user_memory_collection"
     try:
         collection = memory_user_collection(account["uid"])
         if request.method == "GET":
+            stage = "read_user_memories"
             memories = [
                 memory_public_record(document)
                 for document in collection.limit(MEMORY_MAX_ITEMS).stream()
                 if (document.to_dict() or {}).get("active") is not False
             ]
-            return jsonify({"success": True, "memories": memories})
+            return jsonify({"success": True, "operation_id": operation_id, "memories": memories})
 
         payload = request.get_json(silent=True) or {}
         category = re.sub(r"[^a-z0-9_-]+", "_", str(payload.get("category") or "other").strip().lower()).strip("_")[:60] or "other"
@@ -1127,6 +1157,7 @@ def memory_collection():
         }
         document = collection.document(memory_id)
         if memory_type == "special":
+            stage = "check_existing_special_memory"
             existing = document.get()
             if existing.exists:
                 existing_value = str((existing.to_dict() or {}).get("value") or "")
@@ -1136,16 +1167,30 @@ def memory_collection():
                         "code": "SPECIAL_MEMORY_CONFLICT",
                         "message": "A special memory with this key already exists. Edit or delete it before saving a replacement.",
                     }), 409
+        stage = "write_memory_record"
+        record["operation_id"] = operation_id
         document.set(record, merge=True)
-        memory_record_activity(account["uid"], "memory_saved", {"category": memory_type, "key": key})
-        return jsonify({"success": True, "memory": {"id": memory_id, "category": category, "memory_type": memory_type, "key": key, "value": value}}), 201
-    except Exception as exc:
-        app.logger.error("Memory collection request failed (type=%s).", type(exc).__name__)
+        activity_recorded = memory_record_activity_safely(
+            account["uid"],
+            "memory_saved",
+            {"category": memory_type, "key": key},
+            operation_id,
+            "save",
+        )
         return jsonify({
-            "success": False,
-            "code": "MEMORY_STORAGE_UNAVAILABLE",
-            "message": "Account memory storage is temporarily unavailable. Please try again later.",
-        }), 503
+            "success": True,
+            "operation_id": operation_id,
+            "activity_recorded": activity_recorded,
+            "memory": {
+                "id": memory_id,
+                "category": category,
+                "memory_type": memory_type,
+                "key": key,
+                "value": value,
+            },
+        }), 201
+    except Exception as exc:
+        return memory_storage_failure_response(operation_id, operation, stage, exc)
 
 
 @app.route("/api/memory/<memory_id>", methods=["PATCH", "DELETE"])
@@ -1155,29 +1200,46 @@ def memory_item(memory_id):
         return memory_auth_failure(error)
     if not re.fullmatch(r"[a-f0-9]{32}", str(memory_id or "")):
         return jsonify({"success": False, "message": "Memory not found."}), 404
+    operation_id = uuid.uuid4().hex[:16]
+    operation = "delete" if request.method == "DELETE" else "update"
+    stage = "resolve_user_memory_collection"
     try:
         document = memory_user_collection(account["uid"]).document(memory_id)
+        stage = "check_memory_exists"
         existing = document.get()
         if not existing.exists:
             return jsonify({"success": False, "code": "MEMORY_NOT_FOUND", "message": "Memory not found."}), 404
         if request.method == "DELETE":
+            stage = "delete_memory_record"
             document.delete()
-            memory_record_activity(account["uid"], "memory_deleted", {"id": memory_id})
-            return jsonify({"success": True})
+            activity_recorded = memory_record_activity_safely(
+                account["uid"],
+                "memory_deleted",
+                {"id": memory_id},
+                operation_id,
+                "delete",
+            )
+            return jsonify({"success": True, "operation_id": operation_id, "activity_recorded": activity_recorded})
         payload = request.get_json(silent=True) or {}
         value = str(payload.get("value") or "").strip()
         if not value or len(value) > MEMORY_MAX_VALUE_LENGTH or memory_is_sensitive(value):
             return jsonify({"success": False, "message": "This memory value is invalid or sensitive."}), 400
-        document.set({"value": value, "updated_at": datetime.utcnow().isoformat()}, merge=True)
-        memory_record_activity(account["uid"], "memory_updated", {"id": memory_id})
-        return jsonify({"success": True})
+        stage = "update_memory_record"
+        document.set({
+            "value": value,
+            "updated_at": datetime.utcnow().isoformat(),
+            "operation_id": operation_id,
+        }, merge=True)
+        activity_recorded = memory_record_activity_safely(
+            account["uid"],
+            "memory_updated",
+            {"id": memory_id},
+            operation_id,
+            "update",
+        )
+        return jsonify({"success": True, "operation_id": operation_id, "activity_recorded": activity_recorded})
     except Exception as exc:
-        app.logger.error("Memory item request failed (type=%s).", type(exc).__name__)
-        return jsonify({
-            "success": False,
-            "code": "MEMORY_STORAGE_UNAVAILABLE",
-            "message": "Account memory storage is temporarily unavailable. Please try again later.",
-        }), 503
+        return memory_storage_failure_response(operation_id, operation, stage, exc)
 
 
 def _profile_photo_auth_uid():
@@ -1276,6 +1338,7 @@ def memory_extract():
     account, error = mi_get_verified_account()
     if error or not account:
         return memory_auth_failure(error)
+    operation_id = uuid.uuid4().hex[:16]
     payload = request.get_json(silent=True) or {}
     message = str(payload.get("message") or "")
     forget_key = memory_forget_key(message)
@@ -1293,6 +1356,7 @@ def memory_extract():
 
     special_key, special_value = memory_special_value(message)
     if special_key:
+        stage = "resolve_user_memory_collection"
         try:
             now = datetime.utcnow().isoformat()
             memory_id = memory_document_id("special", special_key)
@@ -1308,8 +1372,12 @@ def memory_extract():
                 "active": True,
                 "created_at": now,
                 "updated_at": now,
+                "operation_id": operation_id,
             }
-            existing = memory_user_collection(account["uid"]).document(memory_id).get()
+            collection = memory_user_collection(account["uid"])
+            document = collection.document(memory_id)
+            stage = "check_existing_special_memory"
+            existing = document.get()
             if existing.exists:
                 existing_data = existing.to_dict() or {}
                 if str(existing_data.get("value") or "") != special_value:
@@ -1318,14 +1386,41 @@ def memory_extract():
                         "saved": False,
                         "message": "A special memory with this key already exists. Edit it in Personalization.",
                     }), 409
-            memory_user_collection(account["uid"]).document(memory_id).set(record, merge=True)
-            memory_record_activity(account["uid"], "special_memory_saved", {"key": special_key})
-            return jsonify({"success": True, "saved": True, "memory": {"id": memory_id, "memory_type": "special", "key": special_key, "value": special_value}})
+            stage = "write_memory_record"
+            document.set(record, merge=True)
+            activity_recorded = memory_record_activity_safely(
+                account["uid"],
+                "special_memory_saved",
+                {"key": special_key},
+                operation_id,
+                "save",
+            )
+            return jsonify({
+                "success": True,
+                "saved": True,
+                "operation_id": operation_id,
+                "activity_recorded": activity_recorded,
+                "memory": {"id": memory_id, "memory_type": "special", "key": special_key, "value": special_value},
+            })
         except Exception as exc:
-            app.logger.exception("Special memory save failed for account %s: %s", account.get("uid"), exc)
-            return jsonify({"success": False, "saved": False, "message": "Special memory could not be saved."}), 503
+            response, status = memory_storage_failure_response(
+                operation_id,
+                "save",
+                stage,
+                exc,
+            )
+            return response, status
 
-    settings_snapshot = memory_settings_ref(account["uid"]).get()
+    try:
+        settings_snapshot = memory_settings_ref(account["uid"]).get()
+    except Exception as exc:
+        response, status = memory_storage_failure_response(
+            operation_id,
+            "read",
+            "read_memory_settings",
+            exc,
+        )
+        return response, status
     settings = settings_snapshot.to_dict() if settings_snapshot.exists else {}
     if settings.get("automatic_memory_enabled") is False:
         return jsonify({"success": True, "saved": False, "paused": True})
@@ -1333,6 +1428,7 @@ def memory_extract():
     candidate = memory_extract_candidate(message)
     if not candidate:
         return jsonify({"success": True, "saved": False})
+    stage = "resolve_user_memory_collection"
     try:
         now = datetime.utcnow().isoformat()
         memory_id = memory_document_id(candidate["category"], candidate["key"])
@@ -1344,13 +1440,34 @@ def memory_extract():
             "active": True,
             "created_at": now,
             "updated_at": now,
+            "operation_id": operation_id,
         }
+        stage = "write_memory_record"
         memory_user_collection(account["uid"]).document(memory_id).set(record, merge=True)
-        memory_record_activity(account["uid"], "automatic_memory_saved", {"key": candidate["key"]})
-        return jsonify({"success": True, "saved": True, "memory": {"id": memory_id, **candidate}})
+        activity_recorded = memory_record_activity_safely(
+            account["uid"],
+            "automatic_memory_saved",
+            {"key": candidate["key"]},
+            operation_id,
+            "save",
+        )
+        return jsonify({
+            "success": True,
+            "saved": True,
+            "operation_id": operation_id,
+            "activity_recorded": activity_recorded,
+            "memory": {"id": memory_id, **candidate},
+        })
     except Exception as exc:
-        app.logger.exception("Automatic memory save failed for account %s: %s", account.get("uid"), exc)
-        return jsonify({"success": False, "saved": False, "message": "Memory could not be saved."}), 503
+        response, status = memory_storage_failure_response(
+            operation_id,
+            "save",
+            stage,
+            exc,
+        )
+        payload = response.get_json()
+        payload["saved"] = False
+        return jsonify(payload), status
 
 
 def memory_settings_ref(uid):
@@ -1365,15 +1482,30 @@ def memory_activity_ref(uid):
     return _firestore_database().collection("users").document(uid).collection("memory_activity")
 
 
-def memory_record_activity(uid, action, details=None):
+def memory_record_activity(uid, action, details=None, operation_id=None):
     now = datetime.utcnow().isoformat()
     record_id = secrets.token_hex(12)
     memory_activity_ref(uid).document(record_id).set({
         "id": record_id,
+        "operation_id": operation_id or uuid.uuid4().hex[:16],
         "action": str(action),
         "details": details or {},
         "created_at": now,
     })
+
+
+def memory_record_activity_safely(uid, action, details, operation_id, operation):
+    try:
+        memory_record_activity(uid, action, details, operation_id=operation_id)
+        return True
+    except Exception as exc:
+        memory_log_storage_failure(
+            operation_id,
+            operation,
+            "write_activity_record",
+            exc,
+        )
+        return False
 
 
 def personalization_defaults():
@@ -1393,7 +1525,7 @@ def personalization_defaults():
 def memory_special_value(message):
     text = str(message or "").strip()
     if not MEMORY_EXPLICIT_PATTERN.search(text):
-        return ""
+        return "", ""
     patterns = (
         r"\b(?:remember this|save this|keep this permanently|save permanently|save to my memory|remember that|never forget|don't forget)\s*:?\s*(.+)",
         r"\bmy\s+([a-z][a-z0-9 _-]{1,50})\s+(?:is|are|=|:)\s+(.+)",
@@ -1415,64 +1547,117 @@ def memory_special_value(message):
 def memory_process_message(uid, message):
     if not uid or memory_is_sensitive(message):
         return {"saved": False, "type": None}
-    forget_key = memory_forget_key(message)
-    if forget_key:
-        removed = 0
-        for document in memory_user_collection(uid).where("active", "==", True).limit(MEMORY_MAX_ITEMS).stream():
-            if str((document.to_dict() or {}).get("key") or "") == forget_key:
-                document.reference.delete()
-                removed += 1
-        if removed:
-            memory_record_activity(uid, "memory_deleted", {"key": forget_key})
-        return {"saved": False, "forgotten": removed}
+    operation_id = uuid.uuid4().hex[:16]
+    operation = "save"
+    stage = "classify_message"
+    try:
+        forget_key = memory_forget_key(message)
+        if forget_key:
+            operation = "delete"
+            stage = "read_memories_for_deletion"
+            removed = 0
+            for document in memory_user_collection(uid).where("active", "==", True).limit(MEMORY_MAX_ITEMS).stream():
+                if str((document.to_dict() or {}).get("key") or "") == forget_key:
+                    stage = "delete_memory_record"
+                    document.reference.delete()
+                    removed += 1
+            if removed:
+                memory_record_activity_safely(
+                    uid,
+                    "memory_deleted",
+                    {"key": forget_key},
+                    operation_id,
+                    operation,
+                )
+            return {"saved": False, "forgotten": removed, "operation_id": operation_id}
 
-    special_key, special_value = memory_special_value(message)
-    if special_key:
-        memory_id = memory_document_id("special", special_key)
-        document = memory_user_collection(uid).document(memory_id)
-        existing = document.get()
-        if existing.exists:
-            existing_data = existing.to_dict() or {}
-            if str(existing_data.get("value") or "") != special_value:
-                return {"saved": False, "conflict": True, "type": "special"}
+        special_key, special_value = memory_special_value(message)
+        if special_key:
+            memory_id = memory_document_id("special", special_key)
+            stage = "resolve_user_memory_collection"
+            document = memory_user_collection(uid).document(memory_id)
+            stage = "check_existing_special_memory"
+            existing = document.get()
+            if existing.exists:
+                existing_data = existing.to_dict() or {}
+                if str(existing_data.get("value") or "") != special_value:
+                    return {"saved": False, "conflict": True, "type": "special"}
+            now = datetime.utcnow().isoformat()
+            stage = "write_memory_record"
+            document.set({
+                "id": memory_id,
+                "uid": uid,
+                "category": "special",
+                "key": special_key,
+                "value": special_value,
+                "source": "explicit",
+                "memory_type": "special",
+                "confidence": 1.0,
+                "active": True,
+                "created_at": now,
+                "updated_at": now,
+                "operation_id": operation_id,
+            }, merge=True)
+            activity_recorded = memory_record_activity_safely(
+                uid,
+                "special_memory_saved",
+                {"key": special_key},
+                operation_id,
+                operation,
+            )
+            return {
+                "saved": True,
+                "type": "special",
+                "key": special_key,
+                "value": special_value,
+                "operation_id": operation_id,
+                "activity_recorded": activity_recorded,
+            }
+
+        stage = "read_memory_settings"
+        settings_snapshot = memory_settings_ref(uid).get()
+        settings = settings_snapshot.to_dict() if settings_snapshot.exists else {}
+        if settings.get("automatic_memory_enabled") is False:
+            return {"saved": False, "paused": True}
+
+        candidate = memory_extract_candidate(message)
+        if not candidate:
+            return {"saved": False, "type": None}
         now = datetime.utcnow().isoformat()
-        document.set({
+        memory_id = memory_document_id(candidate["category"], candidate["key"])
+        stage = "write_memory_record"
+        memory_user_collection(uid).document(memory_id).set({
             "id": memory_id,
             "uid": uid,
-            "category": "special",
-            "key": special_key,
-            "value": special_value,
-            "source": "explicit",
-            "memory_type": "special",
-            "confidence": 1.0,
+            **candidate,
+            "memory_type": "automatic",
             "active": True,
             "created_at": now,
             "updated_at": now,
+            "operation_id": operation_id,
         }, merge=True)
-        memory_record_activity(uid, "special_memory_saved", {"key": special_key})
-        return {"saved": True, "type": "special", "key": special_key, "value": special_value}
-
-    settings_snapshot = memory_settings_ref(uid).get()
-    settings = settings_snapshot.to_dict() if settings_snapshot.exists else {}
-    if settings.get("automatic_memory_enabled") is False:
-        return {"saved": False, "paused": True}
-
-    candidate = memory_extract_candidate(message)
-    if not candidate:
-        return {"saved": False, "type": None}
-    now = datetime.utcnow().isoformat()
-    memory_id = memory_document_id(candidate["category"], candidate["key"])
-    memory_user_collection(uid).document(memory_id).set({
-        "id": memory_id,
-        "uid": uid,
-        **candidate,
-        "memory_type": "automatic",
-        "active": True,
-        "created_at": now,
-        "updated_at": now,
-    }, merge=True)
-    memory_record_activity(uid, "automatic_memory_saved", {"key": candidate["key"]})
-    return {"saved": True, "type": "automatic", "key": candidate["key"], "value": candidate["value"]}
+        activity_recorded = memory_record_activity_safely(
+            uid,
+            "automatic_memory_saved",
+            {"key": candidate["key"]},
+            operation_id,
+            operation,
+        )
+        return {
+            "saved": True,
+            "type": "automatic",
+            "key": candidate["key"],
+            "value": candidate["value"],
+            "operation_id": operation_id,
+            "activity_recorded": activity_recorded,
+        }
+    except Exception as exc:
+        memory_log_storage_failure(operation_id, operation, stage, exc)
+        return {
+            "saved": False,
+            "code": "MEMORY_STORAGE_UNAVAILABLE",
+            "operation_id": operation_id,
+        }
 
 
 @app.route("/api/personalization", methods=["GET", "PATCH"])

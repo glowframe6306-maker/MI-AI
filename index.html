@@ -2180,11 +2180,13 @@ body.cortex-light-theme #miAccountMenu,body.cortex-light-theme #miProfilePanel{b
         if (!value || !value.trim()) return;
         const key = "saved_" + Date.now().toString(36);
         try {
-            await personalizationRequest("/api/memory", {
+            const result = await personalizationRequest("/api/memory", {
                 method: "POST",
                 body: JSON.stringify({ category: "special", key, value: value.trim() })
             });
-            showPersonalizationSuccess(panel, "Special memory saved to your account.");
+            showPersonalizationSuccess(panel, result.activity_recorded === false
+                ? `Special memory saved. Activity logging failed; reference ${result.operation_id}.`
+                : "Special memory saved to your account.");
             await refreshPersonalization(panel);
         } catch (error) {
             showPersonalizationError(panel, error.message || "Special memory could not be saved.");
@@ -2197,18 +2199,21 @@ body.cortex-light-theme #miAccountMenu,body.cortex-light-theme #miProfilePanel{b
         const memory = (panel._miMemories || []).find(item => item.id === memoryId);
         if (!memoryId || !memory) return;
         try {
+            let result;
             if (button.dataset.memoryAction === "delete") {
                 if (!window.confirm("Delete this saved memory? This cannot be undone.")) return;
-                await personalizationRequest("/api/memory/" + encodeURIComponent(memoryId), { method: "DELETE" });
+                result = await personalizationRequest("/api/memory/" + encodeURIComponent(memoryId), { method: "DELETE" });
             } else {
                 const value = window.prompt("Edit this saved memory:", memory.value || "");
                 if (value === null || !value.trim()) return;
-                await personalizationRequest("/api/memory/" + encodeURIComponent(memoryId), {
+                result = await personalizationRequest("/api/memory/" + encodeURIComponent(memoryId), {
                     method: "PATCH",
                     body: JSON.stringify({ value: value.trim() })
                 });
             }
-            showPersonalizationSuccess(panel, button.dataset.memoryAction === "delete" ? "Memory deleted." : "Memory updated.");
+            showPersonalizationSuccess(panel, result.activity_recorded === false
+                ? `Memory ${button.dataset.memoryAction === "delete" ? "deleted" : "updated"}; activity logging failed. Reference ${result.operation_id}.`
+                : button.dataset.memoryAction === "delete" ? "Memory deleted." : "Memory updated.");
             await refreshPersonalization(panel);
         } catch (error) {
             showPersonalizationError(panel, error.message || "Memory could not be updated.");

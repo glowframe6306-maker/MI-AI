@@ -85,6 +85,8 @@ class _MemoryDocument:
         return _MemorySnapshot(self.database.store.get(self.path))
 
     def set(self, value, merge=False):
+        if self.path[-2:-1] == ("memory_activity",) and self.database.fail_activity_writes:
+            raise RuntimeError("private activity database detail")
         existing = self.database.store.get(self.path, {}) if merge else {}
         self.database.store[self.path] = {**existing, **value}
 
@@ -122,6 +124,7 @@ class _MemoryDocumentSnapshot:
 class _MemoryDatabase:
     def __init__(self):
         self.store = {}
+        self.fail_activity_writes = False
 
     def collection(self, name):
         return _MemoryCollection(self, (name,))
@@ -158,6 +161,7 @@ def test_memory_endpoint_reads_authenticated_user_and_serializes_legacy_dates(mo
 def test_authenticated_memory_can_be_created_updated_and_deleted(monkeypatch):
     app_module = pytest.importorskip("backend.app")
     database = _MemoryDatabase()
+    database.fail_activity_writes = True
     monkeypatch.setattr(app_module, "MI_FIREBASE_DB", database)
     monkeypatch.setattr(
         app_module,
@@ -171,6 +175,9 @@ def test_authenticated_memory_can_be_created_updated_and_deleted(monkeypatch):
         json={"category": "special", "key": "prefers_examples", "value": "Use examples"},
     )
     memory_id = created.get_json()["memory"]["id"]
+    assert created.get_json()["activity_recorded"] is False
+    assert created.get_json()["operation_id"]
+    assert ("users", "verified-uid", "memories", memory_id) in database.store
     conflict = client.post(
         "/api/memory",
         json={"category": "special", "key": "prefers_examples", "value": "Do not replace silently"},
@@ -188,7 +195,7 @@ def test_authenticated_memory_can_be_created_updated_and_deleted(monkeypatch):
     assert client.get("/api/memory").get_json()["memories"] == []
 
 
-def test_memory_endpoint_returns_clear_storage_error_without_internal_details(monkeypatch):
+def test_memory_endpoint_returns_traceable_storage_error_without_internal_details(monkeypatch, caplog):
     app_module = pytest.importorskip("backend.app")
 
     class _UnavailableDatabase:
@@ -206,7 +213,11 @@ def test_memory_endpoint_returns_clear_storage_error_without_internal_details(mo
 
     assert response.status_code == 503
     assert response.get_json()["code"] == "MEMORY_STORAGE_UNAVAILABLE"
+    assert response.get_json()["operation_id"]
     assert "private database connection detail" not in response.get_data(as_text=True)
+    assert response.get_json()["operation_id"] in caplog.text
+    assert "stage=resolve_user_memory_collection" in caplog.text
+    assert "private database connection detail" not in caplog.text
 
 
 def test_memory_context_uses_verified_uid_and_retrieves_persisted_memories(monkeypatch):
@@ -241,3 +252,52 @@ def test_memory_context_uses_verified_uid_and_retrieves_persisted_memories(monke
 
     assert "Become a software engineer" in context
     assert "Do not reveal this other account data" not in context
+
+
+def test_memory_endpoint_isolates_authenticated_users(monkeypatch):
+    app_module = pytest.importorskip("backend.app")
+    database = _MemoryDatabase()
+    current_user = {"uid": "first-uid"}
+    monkeypatch.setattr(app_module, "MI_FIREBASE_DB", database)
+    monkeypatch.setattr(
+        app_module,
+        "mi_get_verified_account",
+        lambda: (dict(current_user), None),
+    )
+    client = app_module.app.test_client()
+    saved = client.post(
+        "/api/memory",
+        json={"category": "special", "key": "private", "value": "Only for first user"},
+    )
+    assert saved.status_code == 201
+    current_user["uid"] = "second-uid"
+
+    second_user_memories = client.get("/api/memory").get_json()["memories"]
+
+    assert second_user_memories == []
+    assert ("users", "first-uid", "memories", saved.get_json()["memory"]["id"]) in database.store
+
+
+def test_automatic_and_special_memory_extract_persist_to_separate_types(monkeypatch):
+    app_module = pytest.importorskip("backend.app")
+    database = _MemoryDatabase()
+    monkeypatch.setattr(app_module, "MI_FIREBASE_DB", database)
+    monkeypatch.setattr(
+        app_module,
+        "mi_get_verified_account",
+        lambda: ({"uid": "verified-uid"}, None),
+    )
+    client = app_module.app.test_client()
+
+    automatic = client.post("/api/memory/extract", json={"message": "My name is Ari."})
+    special = client.post(
+        "/api/memory/extract",
+        json={"message": "Remember this: I prefer concise examples."},
+    )
+    stored = client.get("/api/memory").get_json()["memories"]
+
+    assert automatic.get_json()["saved"] is True
+    assert special.get_json()["saved"] is True
+    assert {item["memory_type"] for item in stored} == {"automatic", "special"}
+    assert automatic.get_json()["operation_id"]
+    assert special.get_json()["operation_id"]
