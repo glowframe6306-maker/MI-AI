@@ -106,6 +106,8 @@ class _MemoryCollection:
         return self
 
     def stream(self):
+        if self.database.read_error:
+            raise self.database.read_error
         prefix = self.path
         for path, value in list(self.database.store.items()):
             if len(path) == len(prefix) + 1 and path[:len(prefix)] == prefix:
@@ -125,6 +127,7 @@ class _MemoryDatabase:
     def __init__(self):
         self.store = {}
         self.fail_activity_writes = False
+        self.read_error = None
 
     def collection(self, name):
         return _MemoryCollection(self, (name,))
@@ -218,6 +221,36 @@ def test_memory_endpoint_returns_traceable_storage_error_without_internal_detail
     assert response.get_json()["operation_id"] in caplog.text
     assert "stage=resolve_user_memory_collection" in caplog.text
     assert "private database connection detail" not in caplog.text
+
+
+def test_memory_endpoint_logs_firestore_read_failure_with_safe_diagnostics(monkeypatch, caplog):
+    app_module = pytest.importorskip("backend.app")
+    database = _MemoryDatabase()
+
+    class InvalidArgument(Exception):
+        code = "INVALID_ARGUMENT"
+
+    database.read_error = InvalidArgument("private Firestore request detail")
+    monkeypatch.setattr(app_module, "MI_FIREBASE_DB", database)
+    monkeypatch.setattr(app_module, "MI_FIREBASE_ENVIRONMENT", "production")
+    monkeypatch.setattr(
+        app_module,
+        "mi_get_verified_account",
+        lambda: ({"uid": "verified-uid"}, None),
+    )
+
+    response = app_module.app.test_client().get("/api/memory")
+    log = caplog.text
+
+    assert response.status_code == 503
+    assert response.get_json()["code"] == "MEMORY_STORAGE_UNAVAILABLE"
+    assert "operation_id=" + response.get_json()["operation_id"] in log
+    assert "operation=read endpoint=memory_collection method=GET" in log
+    assert "stage=fetch_memory_documents" in log
+    assert "error_code=INVALID_ARGUMENT" in log
+    assert "environment=production" in log
+    assert "timestamp=" in log
+    assert "private Firestore request detail" not in log
 
 
 def test_memory_context_uses_verified_uid_and_retrieves_persisted_memories(monkeypatch):

@@ -1088,13 +1088,40 @@ def memory_auth_failure(error):
     }), 401
 
 
+def memory_storage_error_code(error):
+    status = getattr(error, "grpc_status_code", None)
+    if callable(status):
+        status = status()
+    code = getattr(status, "name", None) if status is not None else None
+    if not code:
+        code = getattr(error, "code", None)
+        if callable(code):
+            code = code()
+        code = getattr(code, "name", None) or code
+    if not isinstance(code, (str, int)):
+        code = type(error).__name__
+    return re.sub(r"[^A-Za-z0-9_]+", "_", str(code))[:64] or "UNKNOWN"
+
+
 def memory_log_storage_failure(operation_id, operation, stage, error):
+    environment = (
+        MI_FIREBASE_ENVIRONMENT
+        or os.getenv("VERCEL_ENV")
+        or os.getenv("FLASK_ENV")
+        or "unknown"
+    )
     app.logger.error(
-        "account_memory_failure operation_id=%s operation=%s stage=%s error_type=%s",
+        "account_memory_failure operation_id=%s operation=%s endpoint=%s method=%s "
+        "stage=%s error_code=%s error_type=%s environment=%s timestamp=%s",
         operation_id,
         operation,
+        request.endpoint or "unknown",
+        request.method,
         stage,
+        memory_storage_error_code(error),
         type(error).__name__,
+        environment,
+        datetime.now(timezone.utc).isoformat(),
     )
 
 
@@ -1125,12 +1152,15 @@ def memory_collection():
     try:
         collection = memory_user_collection(account["uid"])
         if request.method == "GET":
-            stage = "read_user_memories"
-            memories = [
-                memory_public_record(document)
-                for document in collection.limit(MEMORY_MAX_ITEMS).stream()
-                if (document.to_dict() or {}).get("active") is not False
-            ]
+            stage = "build_memory_query"
+            query = collection.limit(MEMORY_MAX_ITEMS)
+            stage = "fetch_memory_documents"
+            documents = list(query.stream())
+            stage = "serialize_memory_documents"
+            memories = []
+            for document in documents:
+                if (document.to_dict() or {}).get("active") is not False:
+                    memories.append(memory_public_record(document))
             return jsonify({"success": True, "operation_id": operation_id, "memories": memories})
 
         payload = request.get_json(silent=True) or {}
