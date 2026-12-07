@@ -1274,6 +1274,28 @@ body.cortex-light-theme #miAccountMenu,body.cortex-light-theme #miProfilePanel{b
 #settingsPanel{width:min(94vw,1180px)!important;height:min(90vh,820px)!important;max-height:90vh!important;display:none!important;overflow:hidden!important;padding:0!important;border-radius:24px!important;transform:translate(-50%,-48%) scale(.98)!important}.mi-settings-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:22px 24px 16px;border-bottom:1px solid rgba(148,163,184,.14)}.mi-settings-modal-head h3{margin:4px 0 5px!important}.mi-settings-modal-head p{margin:0;color:#91a1b8;font-size:12px}.mi-settings-modal-head .cortex-settings-kicker{color:#7dd3fc;font-size:10px;font-weight:800;letter-spacing:.18em}.mi-settings-modal-head button{flex:0 0 auto}.mi-settings-large-ready{display:flex!important;flex-direction:column!important;opacity:1!important;transform:translate(-50%,-50%) scale(1)!important;animation:miSettingsOpen 220ms cubic-bezier(.2,.8,.2,1)}
 #settingsPanel.mi-settings-large-ready #cortexSettingsSections{display:contents}.mi-settings-large-ready .cortex-settings-heading{display:none}.mi-settings-large-ready #cortexSettingsStatus{padding:0 24px 10px}.mi-settings-large-ready #cortexSettingsSections{flex:1;min-height:0;overflow:hidden;padding:0!important;max-height:none!important;display:grid!important;grid-template-columns:240px minmax(0,1fr);gap:0}.mi-settings-large-ready #cortexSettingsSections>.cortex-settings-group{grid-column:2;display:none;min-width:0;overflow:auto;margin:0;padding:20px 24px 30px;border:0;border-radius:0;background:transparent}.mi-settings-large-ready #cortexSettingsSections>.cortex-settings-group.mi-settings-active{display:block}.mi-settings-large-ready #cortexSettingsSections:before{content:"";grid-column:1;grid-row:1;display:block;background:rgba(2,8,23,.24);border-right:1px solid rgba(148,163,184,.14)}
 @media(max-width:720px){#settingsPanel{width:calc(100vw - 20px)!important;height:calc(100dvh - 24px)!important;max-height:calc(100dvh - 24px)!important}.mi-settings-large-ready #cortexSettingsSections{display:flex!important;flex-direction:column;overflow:hidden}.mi-settings-large-ready #cortexSettingsSections:before{display:none}.mi-settings-nav{display:none}.mi-settings-mobile-select{display:block;margin:12px 16px 0;width:calc(100% - 32px);min-height:44px;padding:9px;border:1px solid rgba(125,211,252,.28);border-radius:10px;background:#0b1424;color:#e0f2fe}.mi-settings-large-ready #cortexSettingsSections>.cortex-settings-group{padding:16px;flex:1;overflow:auto}.mi-settings-large-ready #cortexSettingsSections>.cortex-settings-group.mi-settings-active{display:block}}
+#miPersonalizationBackdrop{z-index:17100;display:none;place-items:center;padding:clamp(8px,2vw,24px);background:rgba(2,6,23,.78);backdrop-filter:blur(18px)}
+#miPersonalizationBackdrop.mi-open{display:grid;animation:miPersonalFadeIn 180ms ease-out}
+.mi-personalization-panel{width:min(1120px,100%);height:min(900px,94dvh);max-height:94dvh;overflow:hidden;padding:0;border:1px solid rgba(125,211,252,.2);border-radius:26px;background:radial-gradient(ellipse at 85% 0,rgba(37,99,235,.16),transparent 36%),linear-gradient(145deg,#111a2b,#080e19 72%);box-shadow:0 32px 100px rgba(0,0,0,.62);color:#eaf2ff;display:flex;flex-direction:column;animation:miPersonalRise 220ms cubic-bezier(.2,.8,.2,1)}
+.mi-personal-shell{display:grid;grid-template-rows:auto auto minmax(0,1fr);height:100%;min-height:0}
+.mi-personal-header{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:22px 28px 18px;border-bottom:1px solid rgba(148,163,184,.12)}
+.mi-personal-brand{display:flex;align-items:center;gap:14px;min-width:0}.mi-personal-orb{width:44px;height:44px;display:grid;place-items:center;border:1px solid rgba(125,211,252,.28);border-radius:15px;background:linear-gradient(145deg,rgba(56,189,248,.2),rgba(37,99,235,.13));color:#7dd3fc;font-size:20px;box-shadow:inset 0 1px rgba(255,255,255,.1)}
+.mi-personal-heading{min-width:0}.mi-personal-eyebrow{display:block;color:#78cfff;font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}.mi-personal-heading h2{margin:4px 0 3px;color:#f8fbff;font-size:clamp(20px,3vw,26px);letter-spacing:-.03em}.mi-personal-heading p{margin:0;color:#9aaac0;font-size:13px}
+.mi-personal-user{display:flex;align-items:center;gap:10px;padding:7px 12px 7px 7px;border:1px solid rgba(148,163,184,.16);border-radius:999px;background:rgba(255,255,255,.035);min-width:0}.mi-personal-user .mi-account-avatar{width:34px;height:34px;flex-basis:34px}.mi-personal-user span:last-child{display:grid;min-width:0}.mi-personal-user strong,.mi-personal-user small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}.mi-personal-user strong{font-size:12px}.mi-personal-user small{color:#8fa1b8;font-size:10px}
+.mi-personal-close{width:38px;height:38px;flex:0 0 38px;border:1px solid rgba(148,163,184,.2);border-radius:12px;background:rgba(255,255,255,.04);color:#cbd5e1;font-size:18px;cursor:pointer;transition:background .16s,border-color .16s}.mi-personal-close:hover{background:rgba(125,211,252,.1);border-color:rgba(125,211,252,.42)}
+.mi-personal-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 28px;border-bottom:1px solid rgba(148,163,184,.1)}.mi-personal-tabs{display:flex;gap:5px;min-width:0;overflow:auto;scrollbar-width:none}.mi-personal-tabs button{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:8px 13px;border:1px solid transparent;border-radius:11px;background:transparent;color:#9eacc0;font:inherit;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;transition:color .16s,background .16s,border-color .16s}.mi-personal-tabs button:hover{color:#eaf2ff;background:rgba(255,255,255,.04)}.mi-personal-tabs button[aria-selected=true]{border-color:rgba(56,189,248,.22);background:rgba(14,165,233,.1);color:#8ddcff}.mi-personal-tabs button span{font-size:15px}.mi-personal-save{min-height:38px;padding:8px 15px;border:1px solid rgba(56,189,248,.35);border-radius:11px;background:linear-gradient(135deg,#1278bd,#2563eb);box-shadow:0 7px 22px rgba(37,99,235,.18);color:#fff;font:inherit;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer;transition:filter .16s,transform .16s}.mi-personal-save:hover{filter:brightness(1.13);transform:translateY(-1px)}
+.mi-personal-content{min-height:0;overflow:auto;padding:22px 28px 28px;overscroll-behavior:contain}.mi-personal-view{display:none;animation:miPersonalFadeIn 160ms ease-out}.mi-personal-view.mi-active{display:block}
+.mi-personal-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:0 0 18px}.mi-personal-intro h3{margin:0 0 5px;color:#edf5ff;font-size:19px;letter-spacing:-.02em}.mi-personal-intro p{margin:0;color:#8fa0b7;font-size:12px;line-height:1.55}.mi-personal-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:13px}.mi-personal-card{min-width:0;padding:17px;border:1px solid rgba(148,163,184,.14);border-radius:18px;background:linear-gradient(145deg,rgba(22,34,52,.78),rgba(14,22,35,.78));box-shadow:inset 0 1px rgba(255,255,255,.035);transition:border-color .18s,transform .18s,background .18s}.mi-personal-card:hover{border-color:rgba(125,211,252,.25);transform:translateY(-1px)}.mi-personal-card h4{margin:0;color:#e8f1ff;font-size:14px;letter-spacing:-.01em}.mi-personal-card p{color:#91a1b7;font-size:12px;line-height:1.55}
+.mi-personal-col-4{grid-column:span 4}.mi-personal-col-6{grid-column:span 6}.mi-personal-col-8{grid-column:span 8}.mi-personal-col-12{grid-column:span 12}
+.mi-personal-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}.mi-personal-icon{width:34px;height:34px;display:grid;place-items:center;flex:0 0 34px;border:1px solid rgba(125,211,252,.18);border-radius:11px;background:rgba(14,165,233,.09);color:#7dd3fc;font-size:16px}.mi-personal-inline{display:flex;align-items:center;gap:9px}.mi-personal-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid rgba(52,211,153,.22);border-radius:999px;background:rgba(16,185,129,.08);color:#7ee5bd;font-size:10px;font-weight:800}.mi-personal-badge:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 9px currentColor}.mi-personal-muted{color:#8494aa;font-size:11px}.mi-personal-action{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:7px 10px;border:1px solid rgba(125,211,252,.2);border-radius:9px;background:rgba(56,189,248,.07);color:#9edfff;font:inherit;font-size:11px;font-weight:750;cursor:pointer;transition:background .16s}.mi-personal-action:hover{background:rgba(56,189,248,.15)}
+.mi-personal-stat{display:flex;align-items:baseline;gap:7px;margin:15px 0 5px}.mi-personal-stat strong{color:#f2f8ff;font-size:30px;letter-spacing:-.06em}.mi-personal-stat span{color:#8fa0b7;font-size:11px}.mi-personal-progress{height:4px;margin-top:12px;overflow:hidden;border-radius:99px;background:rgba(148,163,184,.13)}.mi-personal-progress span{display:block;width:100%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#0ea5e9,#3b82f6)}
+.mi-personal-profile-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:9px}.mi-personal-field-preview{min-width:0}.mi-personal-field-preview small{display:block;margin-bottom:3px;color:#8293aa;font-size:10px;text-transform:uppercase;letter-spacing:.09em}.mi-personal-field-preview strong{display:block;overflow-wrap:anywhere;color:#d9e7f8;font-size:12px;font-weight:650}
+.mi-personality-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}.mi-personality-option{min-height:72px;padding:9px;border:1px solid rgba(148,163,184,.14);border-radius:12px;background:rgba(2,8,18,.24);color:#aab8ca;text-align:left;cursor:pointer;transition:all .16s}.mi-personality-option span{display:block;margin-bottom:5px;font-size:17px}.mi-personality-option strong{display:block;font-size:11px}.mi-personality-option:hover{border-color:rgba(125,211,252,.32);background:rgba(56,189,248,.06)}.mi-personality-option[aria-pressed=true]{border-color:rgba(56,189,248,.5);background:linear-gradient(145deg,rgba(14,165,233,.14),rgba(37,99,235,.08));color:#c4edff;box-shadow:inset 0 0 0 1px rgba(56,189,248,.08)}
+.mi-personal-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.mi-personal-form label{display:grid;gap:6px;min-width:0;color:#aab9cc;font-size:11px;font-weight:700}.mi-personal-form .mi-personal-full{grid-column:1/-1}.mi-personal-form input,.mi-personal-form select,.mi-personal-form textarea,.mi-memory-search{width:100%;min-width:0;box-sizing:border-box;padding:10px 11px;border:1px solid rgba(148,163,184,.19);border-radius:10px;background:rgba(4,10,19,.58);color:#e7f1ff;font:inherit;font-size:12px;outline:none;transition:border-color .15s,box-shadow .15s}.mi-personal-form input:focus,.mi-personal-form select:focus,.mi-personal-form textarea:focus,.mi-memory-search:focus{border-color:rgba(56,189,248,.54);box-shadow:0 0 0 3px rgba(14,165,233,.1)}.mi-personal-form select option{background:#101a29}.mi-personal-form textarea{min-height:74px;resize:vertical;line-height:1.5}.mi-personal-check{display:flex!important;align-items:center;gap:9px!important;min-height:39px;padding:0 2px;color:#c1cfdf!important}.mi-personal-check input{width:16px;height:16px;accent-color:#38bdf8}
+.mi-memory-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;margin-bottom:12px}.mi-memory-filter{display:flex;gap:5px;overflow:auto;scrollbar-width:none}.mi-memory-filter button{min-height:36px;padding:7px 10px;border:1px solid rgba(148,163,184,.16);border-radius:9px;background:rgba(255,255,255,.025);color:#9cabbe;font:inherit;font-size:11px;white-space:nowrap;cursor:pointer}.mi-memory-filter button[aria-pressed=true]{border-color:rgba(56,189,248,.34);background:rgba(14,165,233,.1);color:#a9e3ff}.mi-memory-list{display:grid;gap:9px}.mi-memory-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:13px;border:1px solid rgba(148,163,184,.13);border-radius:13px;background:rgba(4,10,19,.34)}.mi-memory-row-main{min-width:0}.mi-memory-row-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mi-memory-row-title strong{color:#e3efff;font-size:12px}.mi-memory-kind{padding:3px 7px;border:1px solid rgba(125,211,252,.18);border-radius:999px;color:#8edcff;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}.mi-memory-row-value{margin:7px 0 5px;color:#bbcadd;font-size:12px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap}.mi-memory-row-date{color:#71839a;font-size:10px}.mi-memory-row-actions{display:flex;gap:6px;flex:0 0 auto}.mi-memory-row-actions button{min-height:31px;padding:6px 9px;border:1px solid rgba(148,163,184,.16);border-radius:8px;background:rgba(255,255,255,.03);color:#bdcada;font:inherit;font-size:10px;cursor:pointer}.mi-memory-row-actions button[data-memory-action=delete]{color:#fda4af}.mi-memory-empty,.mi-memory-error{padding:24px 12px;border:1px dashed rgba(148,163,184,.2);border-radius:13px;color:#91a1b7;text-align:center;font-size:12px;line-height:1.55}.mi-memory-error{border-color:rgba(248,113,113,.25);color:#fecaca;background:rgba(127,29,29,.08)}.mi-memory-loading{padding:20px;color:#9aabc0;text-align:center;font-size:12px}.mi-personal-status{min-height:17px;color:#8fe5c0;font-size:11px}.mi-personal-status[data-error=true]{color:#fda4af}.mi-personal-hint{margin:0;color:#8596ad;font-size:11px;line-height:1.5}
+@keyframes miPersonalFadeIn{from{opacity:0}to{opacity:1}}@keyframes miPersonalRise{from{opacity:.7;transform:translateY(8px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:850px){.mi-personal-header{padding:18px 20px 15px}.mi-personal-toolbar{padding:10px 20px}.mi-personal-content{padding:18px 20px 24px}.mi-personal-col-4{grid-column:span 6}.mi-personality-options{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:620px){#miPersonalizationBackdrop{padding:0}.mi-personalization-panel{width:100%;height:100dvh;max-height:100dvh;border-radius:0;border-left:0;border-right:0}.mi-personal-shell{grid-template-rows:auto auto minmax(0,1fr)}.mi-personal-header{gap:9px;padding:14px 14px 12px}.mi-personal-orb{width:38px;height:38px;flex-basis:38px;border-radius:12px}.mi-personal-brand{gap:9px}.mi-personal-heading h2{font-size:19px}.mi-personal-heading p{font-size:11px}.mi-personal-user{display:none}.mi-personal-close{width:35px;height:35px;flex-basis:35px}.mi-personal-toolbar{display:block;padding:8px 10px}.mi-personal-tabs{gap:2px}.mi-personal-tabs button{justify-content:center;flex:1;min-height:40px;padding:7px 8px;font-size:10px}.mi-personal-tabs button span{display:none}.mi-personal-save{display:none}.mi-personal-content{padding:16px 12px 24px}.mi-personal-intro{margin-bottom:13px}.mi-personal-grid{gap:9px}.mi-personal-col-4,.mi-personal-col-6,.mi-personal-col-8{grid-column:span 12}.mi-personal-card{padding:14px;border-radius:15px}.mi-personality-options{grid-template-columns:repeat(2,minmax(0,1fr))}.mi-personal-form{grid-template-columns:1fr;gap:11px}.mi-personal-form .mi-personal-full{grid-column:auto}.mi-memory-toolbar{grid-template-columns:1fr}.mi-memory-filter{max-width:100%}.mi-memory-row{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}.mi-memory-row-actions{justify-content:flex-end}.mi-personal-profile-summary{gap:9px}.mi-personal-row{min-width:0}}
 </style>
 
 <script id="miAccountProfileController">
@@ -1767,38 +1789,462 @@ body.cortex-light-theme #miAccountMenu,body.cortex-light-theme #miProfilePanel{b
         closeMenu();
         let panel = document.getElementById("miPersonalizationBackdrop");
         if (!panel) {
-            panel = document.createElement("div"); panel.id = "miPersonalizationBackdrop"; panel.setAttribute("role", "dialog"); panel.setAttribute("aria-modal", "true");
-            panel.innerHTML = '<section class="mi-personalization-panel"><header><h2>Personalization</h2><button type="button" aria-label="Close personalization">&#10005;</button></header><p>Manage how CORTEX CORE AI responds to you.</p><label class="mi-personalization-toggle"><span><strong>Fast Answer</strong><small>Prioritize faster responses when possible.</small></span><input id="miFastAnswer" type="checkbox"></label><label>Response Style<select id="miPersonalizationStyle"><option value="concise">Concise</option><option value="balanced">Balanced</option><option value="detailed">Detailed</option></select></label><label>Personal Instructions<textarea id="miPersonalInstructions" rows="4" placeholder="Optional preferences"></textarea></label><button type="button" id="miPersonalizationSave">Save Changes</button><div id="miPersonalizationStatus" role="status"></div></section>';
-            const memoryStyle = document.createElement("style"); memoryStyle.textContent = ".mi-personalization-memory{margin-top:20px;padding-top:16px;border-top:1px solid rgba(148,163,184,.16)}.mi-personalization-memory h3{margin:0 0 5px;font-size:15px}.mi-personalization-memory p{margin:0 0 10px;color:#94a3b8;font-size:12px}.mi-memory-list{display:grid;gap:7px}.mi-memory-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 10px;border:1px solid rgba(125,211,252,.16);border-radius:10px;background:rgba(56,189,248,.06)}.mi-memory-item span{min-width:0;display:grid;gap:3px}.mi-memory-item strong{font-size:12px}.mi-memory-item small{overflow-wrap:anywhere;color:#cbd5e1}.mi-memory-item button{flex:0 0 auto;padding:6px 9px;border:1px solid rgba(248,113,113,.35);border-radius:8px;background:transparent;color:#fda4af;cursor:pointer}"; panel.querySelector(".mi-personalization-panel").appendChild(memoryStyle);
-            document.body.appendChild(panel); panel.addEventListener("click", event => { if (event.target === panel || event.target.closest("[aria-label=\"Close personalization\"]")) panel.classList.remove("mi-open"); });
-            panel.querySelector("#miPersonalizationSave").addEventListener("click", () => { localStorage.setItem("mi_fast_answer", panel.querySelector("#miFastAnswer").checked ? "true" : "false"); localStorage.setItem("mi_response_style", panel.querySelector("#miPersonalizationStyle").value); localStorage.setItem("mi_personal_instructions", panel.querySelector("#miPersonalInstructions").value); window.cortexSettings?.set("responseStyle", panel.querySelector("#miPersonalizationStyle").value); panel.querySelector("#miPersonalizationStatus").textContent = "Personalization updated successfully."; });
-            panel.querySelector(".mi-personalization-panel").insertAdjacentHTML("beforeend", '<section class="mi-personalization-memory"><h3>Account Memory</h3><p>Facts saved to your account and available across your devices.</p><div class="mi-memory-list" role="list"></div><div class="mi-memory-status" role="status"></div></section>');
-            panel.querySelector(".mi-memory-list").addEventListener("click", async event => {
-                const button = event.target.closest("[data-memory-id]");
-                if (!button || !window.miFirebaseUser?.getIdToken) return;
-                button.disabled = true;
-                try {
-                    const token = await window.miFirebaseUser.getIdToken();
-                    const response = await fetch("/api/memory/" + encodeURIComponent(button.dataset.memoryId), { method: "DELETE", headers: { Authorization: "Bearer " + token } });
-                    if (!response.ok) throw new Error("Memory deletion failed.");
-                    await refreshPersonalizationMemories(panel);
-                } catch (error) { panel.querySelector(".mi-memory-status").textContent = "Memory could not be deleted."; button.disabled = false; }
+            panel = document.createElement("div");
+            panel.id = "miPersonalizationBackdrop";
+            panel.setAttribute("role", "presentation");
+            panel.innerHTML = `
+              <section class="mi-personalization-panel" role="dialog" aria-modal="true" aria-labelledby="miPersonalTitle">
+                <div class="mi-personal-shell">
+                  <header class="mi-personal-header">
+                    <div class="mi-personal-brand"><div class="mi-personal-orb" aria-hidden="true">✦</div><div class="mi-personal-heading"><span class="mi-personal-eyebrow">CORTEX CORE AI</span><h2 id="miPersonalTitle">Personalization</h2><p>Make every conversation feel more like yours.</p></div></div>
+                    <div class="mi-personal-user"><span class="mi-account-avatar" id="miPersonalAvatar">U</span><span><strong id="miPersonalUserName">Your account</strong><small id="miPersonalUserEmail">Private profile</small></span></div>
+                    <button class="mi-personal-close" type="button" aria-label="Close personalization">×</button>
+                  </header>
+                  <div class="mi-personal-toolbar"><nav class="mi-personal-tabs" aria-label="Personalization sections">
+                    <button type="button" data-personal-tab="overview" aria-selected="true"><span>◈</span> Overview</button>
+                    <button type="button" data-personal-tab="profile" aria-selected="false"><span>◎</span> Profile</button>
+                    <button type="button" data-personal-tab="preferences" aria-selected="false"><span>✧</span> AI preferences</button>
+                    <button type="button" data-personal-tab="memory" aria-selected="false"><span>◌</span> Memory</button>
+                  </nav><button type="button" class="mi-personal-save" data-personal-save>Save changes</button></div>
+                  <main class="mi-personal-content">
+                    <section class="mi-personal-view mi-active" data-personal-view="overview">
+                      <div class="mi-personal-intro"><div><h3>Your assistant, your way</h3><p>Review your profile and memory at a glance. Choose how MI-AI communicates with you.</p></div></div>
+                      <div class="mi-personal-grid">
+                        <article class="mi-personal-card mi-personal-col-8"><div class="mi-personal-card-head"><div class="mi-personal-inline"><span class="mi-personal-icon">◎</span><div><h4>Personal Profile</h4><span class="mi-personal-muted">Your context, kept private to your account</span></div></div><button type="button" class="mi-personal-action" data-personal-goto="profile">Edit profile</button></div><div class="mi-personal-profile-summary" id="miPersonalProfileSummary"><div class="mi-memory-loading">Loading profile…</div></div></article>
+                        <article class="mi-personal-card mi-personal-col-4"><div class="mi-personal-card-head"><div class="mi-personal-inline"><span class="mi-personal-icon">↻</span><div><h4>Automatic Memory</h4><span class="mi-personal-muted">Useful details from chats</span></div></div></div><span class="mi-personal-badge" id="miAutomaticStatus">Checking status</span><div class="mi-personal-stat"><strong id="miAutomaticCount">—</strong><span>automatic memories</span></div><p>Pause or resume long-term learning whenever you like.</p><button type="button" class="mi-personal-action" data-personal-goto="memory">Manage memory&nbsp; →</button></article>
+                        <article class="mi-personal-card mi-personal-col-4"><div class="mi-personal-card-head"><div class="mi-personal-inline"><span class="mi-personal-icon">✦</span><div><h4>Special Memories</h4><span class="mi-personal-muted">Things you asked MI-AI to keep</span></div></div></div><div class="mi-personal-stat"><strong id="miSpecialCount">—</strong><span>saved by you</span></div><p>Explicitly saved instructions remain separate and take priority when relevant.</p><button type="button" class="mi-personal-action" data-personal-goto="memory" data-memory-filter-target="special">View special memories&nbsp; →</button></article>
+                        <article class="mi-personal-card mi-personal-col-8"><div class="mi-personal-card-head"><div class="mi-personal-inline"><span class="mi-personal-icon">✧</span><div><h4>AI Personality</h4><span class="mi-personal-muted">Pick the tone that feels right</span></div></div><button type="button" class="mi-personal-action" data-personal-goto="preferences">More preferences</button></div><div class="mi-personality-options" data-personality-options></div></article>
+                      </div>
+                    </section>
+                    <section class="mi-personal-view" data-personal-view="profile">
+                      <div class="mi-personal-intro"><div><h3>Personal Profile</h3><p>Share only what helps MI-AI personalize your conversations. Fields are optional.</p></div><span class="mi-personal-badge">Private to your account</span></div>
+                      <article class="mi-personal-card"><div class="mi-personal-form">
+                        <label>Full name<input data-profile-field="full_name" autocomplete="name" maxlength="160"></label>
+                        <label>Preferred name<input data-profile-field="preferred_name" maxlength="100"></label>
+                        <label>Age<input data-profile-field="age" inputmode="numeric" maxlength="3"></label>
+                        <label>Grade / Education level<input data-profile-field="education_level" maxlength="120"></label>
+                        <label>School / Institution<input data-profile-field="school" maxlength="180"></label>
+                        <label>Preferred language<select data-profile-field="preferred_language"><option>English</option><option>Sinhala</option><option>Tamil</option></select></label>
+                        <label class="mi-personal-full">Interests<textarea data-profile-field="interests" maxlength="1000"></textarea></label>
+                        <label class="mi-personal-full">Skills<textarea data-profile-field="skills" maxlength="1000"></textarea></label>
+                        <label class="mi-personal-full">Personal goals<textarea data-profile-field="personal_goals" maxlength="1000"></textarea></label>
+                      </div></article>
+                    </section>
+                    <section class="mi-personal-view" data-personal-view="preferences">
+                      <div class="mi-personal-intro"><div><h3>AI &amp; Response Preferences</h3><p>These preferences shape future answers, while current instructions and safety requirements always take priority.</p></div></div>
+                      <div class="mi-personal-grid">
+                        <article class="mi-personal-card mi-personal-col-12"><div class="mi-personal-card-head"><div><h4>AI Personality</h4><p>Choose a communication style for future conversations.</p></div></div><div class="mi-personality-options" data-personality-options></div></article>
+                        <article class="mi-personal-card mi-personal-col-6"><div class="mi-personal-card-head"><div><h4>Response Preferences</h4><p>Set the length and depth that work for you.</p></div></div><div class="mi-personal-form">
+                          <label>Response length<select data-setting-field="response_length"><option>Short</option><option>Balanced</option><option>Detailed</option></select></label>
+                          <label>Explanation level<select data-setting-field="explanation_level"><option>Simple</option><option>Advanced</option></select></label>
+                          <label>Preferred language<select data-setting-field="preferred_language"><option>English</option><option>Sinhala</option><option>Tamil</option></select></label>
+                          <label>Formatting<select data-setting-field="formatting"><option>Default</option><option>Bullets</option><option>Numbered</option><option>Table</option></select></label>
+                          <label class="mi-personal-check"><input type="checkbox" data-setting-field="examples_preference"> Include examples where useful</label>
+                          <label class="mi-personal-check"><input type="checkbox" data-setting-field="step_by_step"> Prefer step-by-step explanations</label>
+                        </div></article>
+                        <article class="mi-personal-card mi-personal-col-6"><div class="mi-personal-card-head"><div><h4>Custom Instructions</h4><p>Persistent guidance for how MI-AI should help you.</p></div></div><label class="mi-personal-form" style="grid-template-columns:1fr"><textarea data-setting-field="custom_instructions" rows="7" maxlength="2000" placeholder="For example: Explain technical concepts in simple English and use practical examples."></textarea></label><div class="mi-personal-inline" style="justify-content:flex-end;margin-top:10px"><button type="button" class="mi-personal-action" data-instruction-cancel>Cancel</button><button type="button" class="mi-personal-action" data-instruction-save>Save instructions</button></div></article>
+                        <article class="mi-personal-card mi-personal-col-12"><div class="mi-personal-card-head"><div><h4>Automatic Memory</h4><p>Allow MI-AI to retain suitable, non-sensitive details that improve future replies.</p></div><span class="mi-personal-badge" id="miPreferencesMemoryStatus">Enabled</span></div><label class="mi-personal-check"><input type="checkbox" data-setting-field="automatic_memory_enabled"> Enable automatic memory</label></article>
+                      </div>
+                    </section>
+                    <section class="mi-personal-view" data-personal-view="memory">
+                      <div class="mi-personal-intro"><div><h3>Memory Management</h3><p>Review, edit or remove what MI-AI has saved. Changes are applied to your signed-in account.</p></div><button type="button" class="mi-personal-action" data-memory-add>＋ Add special memory</button></div>
+                      <div class="mi-personal-grid">
+                        <article class="mi-personal-card mi-personal-col-12"><div class="mi-personal-card-head"><div><h4>Account Memory</h4><p id="miMemoryDescription">Loading saved memories from your account…</p></div><div class="mi-personal-inline"><button type="button" class="mi-personal-action" data-memory-pause>Pause automatic memory</button><button type="button" class="mi-personal-action" data-memory-clear>Clear category</button></div></div>
+                          <div class="mi-memory-toolbar"><input class="mi-memory-search" type="search" placeholder="Search saved memories" aria-label="Search saved memories"><div class="mi-memory-filter" role="group" aria-label="Filter memories"><button type="button" data-memory-filter="all" aria-pressed="true">All</button><button type="button" data-memory-filter="automatic" aria-pressed="false">Automatic</button><button type="button" data-memory-filter="special" aria-pressed="false">Special</button></div></div>
+                          <div class="mi-memory-list" role="list" aria-live="polite"><div class="mi-memory-loading">Loading account memory…</div></div><div class="mi-personal-status" data-memory-status role="status" aria-live="polite"></div>
+                        </article>
+                        <article class="mi-personal-card mi-personal-col-12"><div class="mi-personal-card-head"><div><h4>Recent Activity</h4><p>Recent changes to your memory and preferences.</p></div></div><div data-memory-activity><div class="mi-memory-loading">Loading activity…</div></div></article>
+                      </div>
+                    </section>
+                    <div class="mi-personal-status" data-personal-status role="status" aria-live="polite"></div>
+                  </main>
+                </div>
+              </section>`;
+            document.body.appendChild(panel);
+            panel._miProfile = {};
+            panel._miSettings = {};
+            panel._miMemories = [];
+            panel._miFilter = "all";
+            panel._miMemoryStatus = "loading";
+            panel.addEventListener("click", function (event) {
+                if (event.target === panel || event.target.closest(".mi-personal-close")) panel.classList.remove("mi-open");
+                const tab = event.target.closest("[data-personal-tab]");
+                if (tab) setPersonalizationTab(panel, tab.dataset.personalTab);
+                const goto = event.target.closest("[data-personal-goto]");
+                if (goto) {
+                    if (goto.dataset.memoryFilterTarget) panel._miFilter = goto.dataset.memoryFilterTarget;
+                    setPersonalizationTab(panel, goto.dataset.personalGoto);
+                    if (goto.dataset.memoryFilterTarget) {
+                        panel.querySelectorAll("[data-memory-filter]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.memoryFilter === panel._miFilter)));
+                    }
+                    renderPersonalizationMemories(panel);
+                }
+                const personality = event.target.closest("[data-personality]");
+                if (personality) {
+                    panel._miSettings.personality = personality.dataset.personality;
+                    panel.querySelectorAll("[data-personality]").forEach(button => button.setAttribute("aria-pressed", String(button === personality)));
+                }
+                const filter = event.target.closest("[data-memory-filter]");
+                if (filter) {
+                    panel._miFilter = filter.dataset.memoryFilter;
+                    panel.querySelectorAll("[data-memory-filter]").forEach(button => button.setAttribute("aria-pressed", String(button === filter)));
+                    renderPersonalizationMemories(panel);
+                }
+                if (event.target.closest("[data-personal-save]")) savePersonalization(panel);
+                if (event.target.closest("[data-instruction-save]")) saveCustomInstructions(panel);
+                if (event.target.closest("[data-instruction-cancel]")) {
+                    const input = panel.querySelector('[data-setting-field="custom_instructions"]');
+                    input.value = panel._miSettings.custom_instructions || "";
+                }
+                if (event.target.closest("[data-memory-add]")) addSpecialMemory(panel);
+                if (event.target.closest("[data-memory-pause]")) toggleAutomaticMemory(panel);
+                if (event.target.closest("[data-memory-clear]")) clearMemoryCategory(panel);
+                const memoryAction = event.target.closest("[data-memory-action]");
+                if (memoryAction) updateOrDeleteMemory(panel, memoryAction);
             });
+            panel.querySelector(".mi-memory-search").addEventListener("input", () => renderPersonalizationMemories(panel));
+            panel.querySelectorAll('[data-setting-field="automatic_memory_enabled"]').forEach(input => input.addEventListener("change", () => {
+                updateAutomaticMemoryStatus(panel);
+            }));
         }
-        panel.querySelector("#miFastAnswer").checked = localStorage.getItem("mi_fast_answer") === "true"; panel.querySelector("#miPersonalizationStyle").value = localStorage.getItem("mi_response_style") || window.cortexSettings?.get().responseStyle || "balanced"; panel.querySelector("#miPersonalInstructions").value = localStorage.getItem("mi_personal_instructions") || ""; panel.classList.add("mi-open");
-        refreshPersonalizationMemories(panel);
+        const user = currentUser();
+        const accountName = String(user?.displayName || user?.email || profile.name || "Your account");
+        panel.querySelector("#miPersonalUserName").textContent = accountName;
+        panel.querySelector("#miPersonalUserEmail").textContent = String(user?.email || "Signed-in profile");
+        panel.querySelector("#miPersonalAvatar").textContent = (accountName.trim().charAt(0) || "U").toUpperCase();
+        panel.classList.add("mi-open");
+        refreshPersonalization(panel);
     }
 
-    async function refreshPersonalizationMemories(panel) {
-        const list = panel?.querySelector(".mi-memory-list");
-        if (!list || !window.miFirebaseUser?.getIdToken) { if (list) list.innerHTML = "<small>Sign in to manage account memory.</small>"; return; }
+    const PERSONALITY_CHOICES = [
+        ["Friendly", "☼"], ["Professional", "◈"], ["Casual", "⌁"],
+        ["Formal", "◇"], ["Creative", "✧"], ["Analytical", "⌘"], ["Educational", "◎"]
+    ];
+
+    function personalizationEscape(value) {
+        return String(value == null ? "" : value)
+            .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function setPersonalizationTab(panel, tabName) {
+        panel.querySelectorAll("[data-personal-tab]").forEach(button => button.setAttribute("aria-selected", String(button.dataset.personalTab === tabName)));
+        panel.querySelectorAll("[data-personal-view]").forEach(view => view.classList.toggle("mi-active", view.dataset.personalView === tabName));
+        panel.querySelector(".mi-personal-content").scrollTop = 0;
+    }
+
+    function renderPersonalities(panel) {
+        const personality = panel._miSettings.personality || "Friendly";
+        const markup = PERSONALITY_CHOICES.map(([name, icon]) =>
+            `<button type="button" class="mi-personality-option" data-personality="${name}" aria-pressed="${name === personality}"><span>${icon}</span><strong>${name}</strong></button>`
+        ).join("");
+        panel.querySelectorAll("[data-personality-options]").forEach(container => { container.innerHTML = markup; });
+    }
+
+    function setPersonalizationFields(panel) {
+        panel.querySelectorAll("[data-profile-field]").forEach(input => { input.value = panel._miProfile[input.dataset.profileField] || ""; });
+        panel.querySelectorAll("[data-setting-field]").forEach(input => {
+            const value = panel._miSettings[input.dataset.settingField];
+            if (input.type === "checkbox") input.checked = value === true;
+            else input.value = value == null ? "" : value;
+        });
+        renderPersonalities(panel);
+        updateAutomaticMemoryStatus(panel);
+        renderProfileSummary(panel);
+    }
+
+    function renderProfileSummary(panel) {
+        const profile = panel._miProfile || {};
+        const fields = [
+            ["Name", profile.preferred_name || profile.full_name],
+            ["Education", profile.education_level],
+            ["Language", profile.preferred_language],
+            ["Interests", profile.interests],
+            ["Skills", profile.skills],
+            ["Personal goals", profile.personal_goals]
+        ];
+        panel.querySelector("#miPersonalProfileSummary").innerHTML = fields.map(([label, value]) =>
+            `<div class="mi-personal-field-preview"><small>${label}</small><strong>${value ? personalizationEscape(value) : "Not added"}</strong></div>`
+        ).join("");
+    }
+
+    function updateAutomaticMemoryStatus(panel) {
+        const enabled = panel.querySelector('[data-setting-field="automatic_memory_enabled"]').checked;
+        const summary = panel.querySelector("#miAutomaticStatus");
+        const prefs = panel.querySelector("#miPreferencesMemoryStatus");
+        const button = panel.querySelector("[data-memory-pause]");
+        [summary, prefs].forEach(element => {
+            element.textContent = enabled ? "Enabled" : "Paused";
+            element.style.color = enabled ? "#7ee5bd" : "#fbbf80";
+            element.style.borderColor = enabled ? "rgba(52,211,153,.22)" : "rgba(251,191,36,.25)";
+        });
+        button.textContent = enabled ? "Pause automatic memory" : "Resume automatic memory";
+    }
+
+    async function personalizationRequest(path, options) {
+        const user = currentUser();
+        if (!user || typeof user.getIdToken !== "function") {
+            const error = new Error("Sign in with your MI-AI account to access private personalization data.");
+            error.code = "AUTHENTICATION_REQUIRED";
+            throw error;
+        }
+        const requestOptions = options || {};
+        const send = async token => {
+            const headers = new Headers(requestOptions.headers || {});
+            headers.set("Authorization", "Bearer " + token);
+            if (requestOptions.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+            return fetch(path, { ...requestOptions, headers, cache: "no-store" });
+        };
+        let response = await send(await user.getIdToken());
+        if (response.status === 401 && currentUser()?.uid === user.uid) {
+            response = await send(await user.getIdToken(true));
+        }
+        let payload = {};
         try {
-            const token = await window.miFirebaseUser.getIdToken();
-            const response = await fetch("/api/memory", { headers: { Authorization: "Bearer " + token } });
-            const payload = await response.json().catch(() => ({}));
-            if (!response.ok || payload.success !== true) throw new Error("Memory loading failed.");
-            list.innerHTML = (payload.memories || []).map(memory => `<div class="mi-memory-item" role="listitem"><span><strong>${escapeAIHtml(memory.key)}</strong><small>${escapeAIHtml(memory.value)}</small></span><button type="button" data-memory-id="${escapeAIHtml(memory.id)}" aria-label="Forget ${escapeAIHtml(memory.key)}">Forget</button></div>`).join("") || "<small>No saved memories yet.</small>";
-        } catch (error) { list.innerHTML = "<small>Account memory is temporarily unavailable.</small>"; }
+            payload = await response.json();
+        } catch (_) {
+            const error = new Error("The personalization service returned an unreadable response.");
+            error.code = "INVALID_SERVER_RESPONSE";
+            throw error;
+        }
+        if (!response.ok || payload.success !== true) {
+            const error = new Error(payload.message || (response.status === 401
+                ? "Your sign-in has expired. Sign in again to access account memory."
+                : response.status === 503
+                    ? "Account memory storage is temporarily unavailable. Your profile and other personalization settings remain available."
+                    : `The request failed (${response.status}). Please try again.`));
+            error.code = payload.code || (response.status === 401 ? "AUTHENTICATION_REQUIRED" : "REQUEST_FAILED");
+            error.status = response.status;
+            throw error;
+        }
+        return payload;
+    }
+
+    function showPersonalizationError(panel, message) {
+        const status = panel.querySelector("[data-personal-status]");
+        status.textContent = message;
+        status.dataset.error = "true";
+    }
+
+    async function refreshPersonalization(panel) {
+        const memoryList = panel.querySelector(".mi-memory-list");
+        const profileSummary = panel.querySelector("#miPersonalProfileSummary");
+        memoryList.innerHTML = '<div class="mi-memory-loading">Loading account memory…</div>';
+        profileSummary.innerHTML = '<div class="mi-memory-loading">Loading profile…</div>';
+        const results = await Promise.allSettled([
+            personalizationRequest("/api/personalization"),
+            personalizationRequest("/api/memory"),
+            personalizationRequest("/api/personalization/activity")
+        ]);
+        const [settingsResult, memoriesResult, activityResult] = results;
+        if (settingsResult.status === "fulfilled") {
+            const settingsPayload = settingsResult.value;
+            panel._miProfile = settingsPayload.profile || {};
+            panel._miSettings = {
+                automatic_memory_enabled: true,
+                personality: "Friendly",
+                response_length: "Balanced",
+                explanation_level: "Simple",
+                preferred_language: "English",
+                formatting: "Default",
+                examples_preference: true,
+                step_by_step: false,
+                custom_instructions: "",
+                ...(settingsPayload.settings || {})
+            };
+            setPersonalizationFields(panel);
+            panel.querySelector("[data-personal-status]").textContent = "";
+            panel.querySelector("[data-personal-status]").dataset.error = "false";
+        } else {
+            panel._miProfile = {};
+            panel._miSettings = {
+                automatic_memory_enabled: true,
+                personality: "Friendly",
+                response_length: "Balanced",
+                explanation_level: "Simple",
+                preferred_language: "English",
+                formatting: "Default",
+                examples_preference: true,
+                step_by_step: false,
+                custom_instructions: ""
+            };
+            setPersonalizationFields(panel);
+            profileSummary.innerHTML = '<div class="mi-memory-error">Profile data could not be loaded. ' + personalizationEscape(settingsResult.reason?.message || "") + '</div>';
+            showPersonalizationError(panel, settingsResult.reason?.message || "Personalization profile is unavailable.");
+        }
+        if (memoriesResult.status === "fulfilled") {
+            const memoriesPayload = memoriesResult.value;
+            panel._miMemories = Array.isArray(memoriesPayload.memories) ? memoriesPayload.memories : [];
+            panel._miMemoryStatus = "ready";
+            renderPersonalizationMemories(panel);
+        } else {
+            const error = memoriesResult.reason;
+            panel._miMemoryStatus = error.code === "AUTHENTICATION_REQUIRED" ? "unauthorized" : "error";
+            panel._miMemories = [];
+            memoryList.innerHTML = `<div class="mi-memory-error">${personalizationEscape(error.message || "Account memory could not be loaded.")}</div>`;
+            panel.querySelector("#miMemoryDescription").textContent = "Your account memory could not be loaded.";
+            panel.querySelector("#miAutomaticCount").textContent = "—";
+            panel.querySelector("#miSpecialCount").textContent = "—";
+            showPersonalizationError(panel, error.message || "Account memory could not be loaded.");
+        }
+        if (activityResult.status === "fulfilled") renderMemoryActivity(panel, activityResult.value.activity || []);
+        else panel.querySelector("[data-memory-activity]").innerHTML = '<div class="mi-memory-error">' + personalizationEscape(activityResult.reason?.message || "Activity is unavailable.") + '</div>';
+    }
+
+    function renderMemoryActivity(panel, activity) {
+        const container = panel.querySelector("[data-memory-activity]");
+        if (!Array.isArray(activity) || !activity.length) {
+            container.innerHTML = '<div class="mi-memory-empty">No activity recorded yet.</div>';
+            return;
+        }
+        container.innerHTML = activity.slice(0, 8).map(item =>
+            `<div class="mi-memory-row"><div class="mi-memory-row-main"><div class="mi-memory-row-title"><strong>${personalizationEscape(String(item.action || "Updated").replace(/_/g, " "))}</strong></div><div class="mi-memory-row-date">${personalizationEscape(item.created_at || "")}</div></div></div>`
+        ).join("");
+    }
+
+    function renderPersonalizationMemories(panel) {
+        const list = panel.querySelector(".mi-memory-list");
+        if (!list) return;
+        const memories = panel._miMemories || [];
+        const filter = panel._miFilter || "all";
+        const query = panel.querySelector(".mi-memory-search").value.trim().toLowerCase();
+        const filtered = memories.filter(memory => {
+            const type = memory.memory_type || (memory.source === "explicit" ? "special" : "automatic");
+            return (filter === "all" || type === filter) &&
+                (!query || `${memory.key || ""} ${memory.value || ""} ${memory.category || ""}`.toLowerCase().includes(query));
+        });
+        const automatic = memories.filter(item => (item.memory_type || (item.source === "explicit" ? "special" : "automatic")) === "automatic").length;
+        const special = memories.length - automatic;
+        panel.querySelector("#miAutomaticCount").textContent = panel._miMemoryStatus === "ready" ? String(automatic) : "—";
+        panel.querySelector("#miSpecialCount").textContent = panel._miMemoryStatus === "ready" ? String(special) : "—";
+        panel.querySelector("#miMemoryDescription").textContent = panel._miMemoryStatus === "ready"
+            ? `${memories.length} saved ${memories.length === 1 ? "memory" : "memories"} in your account.`
+            : "Memory status is unavailable.";
+        if (panel._miMemoryStatus !== "ready") return;
+        if (!filtered.length) {
+            list.innerHTML = `<div class="mi-memory-empty">${memories.length ? "No memories match your search or filter." : "Nothing saved yet. MI-AI will only keep suitable details with automatic memory enabled, or when you explicitly ask to save them."}</div>`;
+            return;
+        }
+        list.innerHTML = filtered.map(memory => {
+            const type = memory.memory_type || (memory.source === "explicit" ? "special" : "automatic");
+            const date = memory.updated_at || memory.created_at || "Date unavailable";
+            return `<div class="mi-memory-row" role="listitem" data-memory-id="${personalizationEscape(memory.id)}"><div class="mi-memory-row-main"><div class="mi-memory-row-title"><strong>${personalizationEscape(memory.key || "Saved memory")}</strong><span class="mi-memory-kind">${personalizationEscape(type)}</span><span class="mi-personal-muted">${memory.active === false ? "Inactive" : "Active"}</span></div><div class="mi-memory-row-value">${personalizationEscape(memory.value || "")}</div><div class="mi-memory-row-date">Saved ${personalizationEscape(date)}</div></div><div class="mi-memory-row-actions"><button type="button" data-memory-action="edit">Edit</button><button type="button" data-memory-action="delete">Delete</button></div></div>`;
+        }).join("");
+    }
+
+    async function savePersonalization(panel) {
+        const status = panel.querySelector("[data-personal-status]");
+        const profileData = {};
+        panel.querySelectorAll("[data-profile-field]").forEach(input => { profileData[input.dataset.profileField] = input.value.trim(); });
+        const settings = { profile: profileData, ...panel._miSettings };
+        panel.querySelectorAll("[data-setting-field]").forEach(input => {
+            settings[input.dataset.settingField] = input.type === "checkbox" ? input.checked : input.value.trim();
+        });
+        try {
+            await personalizationRequest("/api/personalization", { method: "PATCH", body: JSON.stringify(settings) });
+            panel._miProfile = profileData;
+            panel._miSettings = settings;
+            renderProfileSummary(panel);
+            updateAutomaticMemoryStatus(panel);
+            status.textContent = "Your personalization settings are saved to your account.";
+            status.dataset.error = "false";
+        } catch (error) {
+            showPersonalizationError(panel, error.message || "Personalization could not be saved.");
+        }
+    }
+
+    async function saveCustomInstructions(panel) {
+        const input = panel.querySelector('[data-setting-field="custom_instructions"]');
+        const previous = panel._miSettings.custom_instructions || "";
+        try {
+            await personalizationRequest("/api/personalization", {
+                method: "PATCH",
+                body: JSON.stringify({ custom_instructions: input.value.trim() })
+            });
+            panel._miSettings.custom_instructions = input.value.trim();
+            showPersonalizationSuccess(panel, "Custom instructions saved.");
+        } catch (error) {
+            input.value = previous;
+            showPersonalizationError(panel, error.message || "Custom instructions could not be saved.");
+        }
+    }
+
+    function showPersonalizationSuccess(panel, message) {
+        const status = panel.querySelector("[data-personal-status]");
+        status.textContent = message;
+        status.dataset.error = "false";
+    }
+
+    async function addSpecialMemory(panel) {
+        const value = window.prompt("What should MI-AI remember for future conversations?");
+        if (!value || !value.trim()) return;
+        const key = "saved_" + Date.now().toString(36);
+        try {
+            await personalizationRequest("/api/memory", {
+                method: "POST",
+                body: JSON.stringify({ category: "special", key, value: value.trim() })
+            });
+            showPersonalizationSuccess(panel, "Special memory saved to your account.");
+            await refreshPersonalization(panel);
+        } catch (error) {
+            showPersonalizationError(panel, error.message || "Special memory could not be saved.");
+        }
+    }
+
+    async function updateOrDeleteMemory(panel, button) {
+        const row = button.closest("[data-memory-id]");
+        const memoryId = row?.dataset.memoryId;
+        const memory = (panel._miMemories || []).find(item => item.id === memoryId);
+        if (!memoryId || !memory) return;
+        try {
+            if (button.dataset.memoryAction === "delete") {
+                if (!window.confirm("Delete this saved memory? This cannot be undone.")) return;
+                await personalizationRequest("/api/memory/" + encodeURIComponent(memoryId), { method: "DELETE" });
+            } else {
+                const value = window.prompt("Edit this saved memory:", memory.value || "");
+                if (value === null || !value.trim()) return;
+                await personalizationRequest("/api/memory/" + encodeURIComponent(memoryId), {
+                    method: "PATCH",
+                    body: JSON.stringify({ value: value.trim() })
+                });
+            }
+            showPersonalizationSuccess(panel, button.dataset.memoryAction === "delete" ? "Memory deleted." : "Memory updated.");
+            await refreshPersonalization(panel);
+        } catch (error) {
+            showPersonalizationError(panel, error.message || "Memory could not be updated.");
+        }
+    }
+
+    async function toggleAutomaticMemory(panel) {
+        const enabledInput = panel.querySelector('[data-setting-field="automatic_memory_enabled"]');
+        const nextEnabled = !enabledInput.checked;
+        try {
+            await personalizationRequest("/api/personalization", {
+                method: "PATCH",
+                body: JSON.stringify({ automatic_memory_enabled: nextEnabled })
+            });
+            enabledInput.checked = nextEnabled;
+            panel._miSettings.automatic_memory_enabled = nextEnabled;
+            updateAutomaticMemoryStatus(panel);
+            showPersonalizationSuccess(panel, nextEnabled ? "Automatic memory resumed." : "Automatic memory paused.");
+        } catch (error) {
+            showPersonalizationError(panel, error.message || "Automatic memory setting could not be changed.");
+        }
+    }
+
+    async function clearMemoryCategory(panel) {
+        const category = panel._miFilter === "special" ? "special" : "automatic";
+        if (!window.confirm(`Permanently clear all ${category} memories?`)) return;
+        try {
+            await personalizationRequest("/api/personalization/memories", {
+                method: "DELETE",
+                body: JSON.stringify({ category })
+            });
+            showPersonalizationSuccess(panel, `${category === "special" ? "Special" : "Automatic"} memories cleared.`);
+            await refreshPersonalization(panel);
+        } catch (error) {
+            showPersonalizationError(panel, error.message || "Memories could not be cleared.");
+        }
     }
 
     async function handleImageSelection(event) {

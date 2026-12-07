@@ -942,13 +942,44 @@ def memory_user_collection(uid):
     return database.collection("users").document(uid).collection("memories")
 
 
+def memory_public_record(document):
+    data = document.to_dict() or {}
+
+    def timestamp(*keys):
+        for key in keys:
+            value = data.get(key)
+            if value is None:
+                continue
+            if isinstance(value, (datetime, calendar_date)):
+                return value.isoformat()
+            return str(value)[:80]
+        return ""
+
+    return {
+        "id": str(document.id),
+        "category": str(data.get("category") or "other")[:60],
+        "key": str(data.get("key") or "fact")[:80],
+        "value": str(data.get("value") or "")[:MEMORY_MAX_VALUE_LENGTH],
+        "source": str(data.get("source") or "automatic")[:30],
+        "memory_type": str(
+            data.get("memory_type")
+            or ("special" if data.get("source") == "explicit" else "automatic")
+        )[:20],
+        "active": data.get("active") is not False,
+        "created_at": timestamp("created_at", "createdAt"),
+        "updated_at": timestamp("updated_at", "updatedAt"),
+    }
+
+
 def memory_relevant_for_message(uid, message):
     try:
-        documents = list(memory_user_collection(uid).where("active", "==", True).limit(MEMORY_MAX_ITEMS).stream())
+        documents = list(memory_user_collection(uid).limit(MEMORY_MAX_ITEMS).stream())
         query_terms = set(re.findall(r"[a-z0-9]{3,}", str(message or "").lower()))
         relevant = []
         for document in documents:
             data = document.to_dict() or {}
+            if data.get("active") is False:
+                continue
             searchable = " ".join(str(data.get(field) or "") for field in ("category", "key", "value")).lower()
             terms = set(re.findall(r"[a-z0-9]{3,}", searchable))
             if query_terms.intersection(terms) or re.search(r"\b(what|who|which|my|mine|remember|know)\b", str(message or ""), re.IGNORECASE):
@@ -1012,14 +1043,17 @@ def memory_context_for_message(message):
             lines.append("- " + instructions[:2000])
 
     try:
-        documents = list(memory_user_collection(uid).where("active", "==", True).limit(MEMORY_MAX_ITEMS).stream())
-    except Exception:
+        documents = list(memory_user_collection(uid).limit(MEMORY_MAX_ITEMS).stream())
+    except Exception as exc:
+        app.logger.error("Personalized memory context unavailable (type=%s).", type(exc).__name__)
         documents = []
     special = []
     automatic = []
     query_terms = set(re.findall(r"[a-z0-9]{3,}", str(message or "").lower()))
     for document in documents:
         data = document.to_dict() or {}
+        if data.get("active") is False:
+            continue
         memory_type = str(data.get("memory_type") or ("special" if data.get("source") == "explicit" else "automatic"))
         searchable = " ".join(str(data.get(field) or "") for field in ("category", "key", "value")).lower()
         terms = set(re.findall(r"[a-z0-9]{3,}", searchable))
@@ -1039,19 +1073,34 @@ def memory_context_for_message(message):
     return "\n".join(lines)[:6000]
 
 
+def memory_auth_failure(error):
+    message = str(error or "Authentication is required.")
+    if "unavailable" in message.lower():
+        return jsonify({
+            "success": False,
+            "code": "AUTH_SERVICE_UNAVAILABLE",
+            "message": "Authentication is temporarily unavailable. Please try again.",
+        }), 503
+    return jsonify({
+        "success": False,
+        "code": "AUTHENTICATION_REQUIRED",
+        "message": "Please sign in again to access account memory.",
+    }), 401
+
+
 @app.route("/api/memory", methods=["GET", "POST"])
 def memory_collection():
     account, error = mi_get_verified_account()
     if error or not account:
-        return jsonify({"success": False, "message": error or "Authentication required."}), 401
+        return memory_auth_failure(error)
     try:
         collection = memory_user_collection(account["uid"])
         if request.method == "GET":
-            memories = []
-            for document in collection.where("active", "==", True).limit(MEMORY_MAX_ITEMS).stream():
-                item = document.to_dict() or {}
-                item["id"] = document.id
-                memories.append(item)
+            memories = [
+                memory_public_record(document)
+                for document in collection.limit(MEMORY_MAX_ITEMS).stream()
+                if (document.to_dict() or {}).get("active") is not False
+            ]
             return jsonify({"success": True, "memories": memories})
 
         payload = request.get_json(silent=True) or {}
@@ -1076,23 +1125,41 @@ def memory_collection():
             "created_at": now,
             "updated_at": now,
         }
-        collection.document(memory_id).set(record, merge=True)
+        document = collection.document(memory_id)
+        if memory_type == "special":
+            existing = document.get()
+            if existing.exists:
+                existing_value = str((existing.to_dict() or {}).get("value") or "")
+                if existing_value != value:
+                    return jsonify({
+                        "success": False,
+                        "code": "SPECIAL_MEMORY_CONFLICT",
+                        "message": "A special memory with this key already exists. Edit or delete it before saving a replacement.",
+                    }), 409
+        document.set(record, merge=True)
         memory_record_activity(account["uid"], "memory_saved", {"category": memory_type, "key": key})
         return jsonify({"success": True, "memory": {"id": memory_id, "category": category, "memory_type": memory_type, "key": key, "value": value}}), 201
     except Exception as exc:
-        app.logger.exception("Memory collection request failed for account %s: %s", account.get("uid"), exc)
-        return jsonify({"success": False, "message": "Memory storage is unavailable."}), 503
+        app.logger.error("Memory collection request failed (type=%s).", type(exc).__name__)
+        return jsonify({
+            "success": False,
+            "code": "MEMORY_STORAGE_UNAVAILABLE",
+            "message": "Account memory storage is temporarily unavailable. Please try again later.",
+        }), 503
 
 
 @app.route("/api/memory/<memory_id>", methods=["PATCH", "DELETE"])
 def memory_item(memory_id):
     account, error = mi_get_verified_account()
     if error or not account:
-        return jsonify({"success": False, "message": error or "Authentication required."}), 401
+        return memory_auth_failure(error)
     if not re.fullmatch(r"[a-f0-9]{32}", str(memory_id or "")):
         return jsonify({"success": False, "message": "Memory not found."}), 404
     try:
         document = memory_user_collection(account["uid"]).document(memory_id)
+        existing = document.get()
+        if not existing.exists:
+            return jsonify({"success": False, "code": "MEMORY_NOT_FOUND", "message": "Memory not found."}), 404
         if request.method == "DELETE":
             document.delete()
             memory_record_activity(account["uid"], "memory_deleted", {"id": memory_id})
@@ -1105,8 +1172,12 @@ def memory_item(memory_id):
         memory_record_activity(account["uid"], "memory_updated", {"id": memory_id})
         return jsonify({"success": True})
     except Exception as exc:
-        app.logger.exception("Memory item request failed for account %s: %s", account.get("uid"), exc)
-        return jsonify({"success": False, "message": "Memory storage is unavailable."}), 503
+        app.logger.error("Memory item request failed (type=%s).", type(exc).__name__)
+        return jsonify({
+            "success": False,
+            "code": "MEMORY_STORAGE_UNAVAILABLE",
+            "message": "Account memory storage is temporarily unavailable. Please try again later.",
+        }), 503
 
 
 def _profile_photo_auth_uid():
@@ -1204,7 +1275,7 @@ def profile_photo():
 def memory_extract():
     account, error = mi_get_verified_account()
     if error or not account:
-        return jsonify({"success": False, "message": error or "Authentication required."}), 401
+        return memory_auth_failure(error)
     payload = request.get_json(silent=True) or {}
     message = str(payload.get("message") or "")
     forget_key = memory_forget_key(message)
@@ -1408,7 +1479,7 @@ def memory_process_message(uid, message):
 def personalization_collection():
     account, error = mi_get_verified_account()
     if error or not account:
-        return jsonify({"success": False, "message": error or "Authentication required."}), 401
+        return memory_auth_failure(error)
     uid = account["uid"]
     try:
         settings_snapshot = memory_settings_ref(uid).get()
@@ -1499,7 +1570,7 @@ def personalization_collection():
 def personalization_memories():
     account, error = mi_get_verified_account()
     if error or not account:
-        return jsonify({"success": False, "message": error or "Authentication required."}), 401
+        return memory_auth_failure(error)
     uid = account["uid"]
     try:
         collection = memory_user_collection(uid)
@@ -1516,23 +1587,26 @@ def personalization_memories():
             memory_record_activity(uid, "category_cleared", {"category": category, "removed": removed})
             return jsonify({"success": True, "removed": removed})
 
-        memories = []
-        for document in collection.where("active", "==", True).limit(MEMORY_MAX_ITEMS).stream():
-            item = document.to_dict() or {}
-            item["id"] = document.id
-            item["memory_type"] = item.get("memory_type") or ("special" if item.get("source") == "explicit" else "automatic")
-            memories.append(item)
+        memories = [
+            memory_public_record(document)
+            for document in collection.limit(MEMORY_MAX_ITEMS).stream()
+            if (document.to_dict() or {}).get("active") is not False
+        ]
         return jsonify({"success": True, "memories": memories})
     except Exception as exc:
-        app.logger.exception("Personalization memory request failed for account %s: %s", uid, exc)
-        return jsonify({"success": False, "message": "Memory data is unavailable."}), 503
+        app.logger.error("Personalization memory request failed (type=%s).", type(exc).__name__)
+        return jsonify({
+            "success": False,
+            "code": "MEMORY_STORAGE_UNAVAILABLE",
+            "message": "Account memory storage is temporarily unavailable. Please try again later.",
+        }), 503
 
 
 @app.route("/api/personalization/activity", methods=["GET"])
 def personalization_activity():
     account, error = mi_get_verified_account()
     if error or not account:
-        return jsonify({"success": False, "message": error or "Authentication required."}), 401
+        return memory_auth_failure(error)
     try:
         activity = []
         collection = memory_activity_ref(account["uid"])
