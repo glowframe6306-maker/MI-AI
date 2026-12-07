@@ -74,6 +74,11 @@ try:
 except ImportError:
     create_client = None
 
+try:
+    from backend import profile_photos as mi_profile_photos
+except ImportError:
+    import profile_photos as mi_profile_photos
+
 if not MI_AI_TEST_MODE and load_dotenv:
     load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
@@ -566,11 +571,11 @@ CUSTOMER_SERVICE_CHAT_IN = ("WhatsApp", "Telegram", "Email")
 MEMORY_MAX_ITEMS = 100
 MEMORY_MAX_VALUE_LENGTH = 500
 MEMORY_SENSITIVE_PATTERN = re.compile(
-    r"\b(password|passcode|token|api\s*key|secret|security\s*code|reset\s*code|credit\s*card|cvv|session\s*cookie)\b",
+    r"\b(password|passcode|otp|token|api\s*key|secret|security\s*code|reset\s*code|credit\s*card|cvv|session\s*cookie|health|diagnosis|medical|medication)\b",
     re.IGNORECASE,
 )
 MEMORY_EXPLICIT_PATTERN = re.compile(
-    r"\b(save this|remember this|keep this|save to my memory|remember that|don't forget)\b",
+    r"\b(save this|remember this|keep this permanently|save permanently|save to my memory|remember that|never forget|don't forget)\b",
     re.IGNORECASE,
 )
 MEMORY_FACT_PATTERNS = (
@@ -960,12 +965,78 @@ def memory_context_for_message(message):
     account, error = mi_get_verified_account()
     if error or not account:
         return ""
-    memories = memory_relevant_for_message(account["uid"], message)
-    if not memories:
-        return ""
-    lines = ["CURRENT USER MEMORY (account-private; use only when relevant):"]
-    lines.extend(f"- {item.get('key')}: {item.get('value')}" for item in memories)
-    return "\n".join(lines)[:5000]
+    uid = account["uid"]
+    try:
+        profile_snapshot = memory_profile_ref(uid).get()
+        profile = profile_snapshot.to_dict() if profile_snapshot.exists else {}
+    except Exception:
+        profile = {}
+    try:
+        settings_snapshot = memory_settings_ref(uid).get()
+        settings = settings_snapshot.to_dict() if settings_snapshot.exists else personalization_defaults()
+    except Exception:
+        settings = personalization_defaults()
+
+    lines = [
+        "ACCOUNT PERSONALIZATION CONTEXT (account-private; use only when relevant):",
+        "Priority: current instructions > special memories > profile > automatic memories.",
+    ]
+    if profile:
+        profile_values = [
+            f"{key}: {value}"
+            for key, value in profile.items()
+            if key not in {"uid", "consent", "updated_at"} and value
+        ]
+        if profile_values:
+            lines.append("Personal Profile:")
+            lines.extend("- " + item for item in profile_values[:20])
+    if settings:
+        personality = str(settings.get("personality") or "Friendly")
+        response_length = str(settings.get("response_length") or "Balanced")
+        explanation_level = str(settings.get("explanation_level") or "Simple")
+        language = str(settings.get("preferred_language") or "English")
+        instructions = str(settings.get("custom_instructions") or "").strip()
+        lines.extend([
+            "Response Preferences:",
+            f"- Personality: {personality}",
+            f"- Response length: {response_length}",
+            f"- Explanation level: {explanation_level}",
+            f"- Preferred language: {language}",
+        ])
+        if settings.get("examples_preference"):
+            lines.append("- Include examples when useful.")
+        if settings.get("step_by_step"):
+            lines.append("- Use clear step-by-step explanations.")
+        if instructions:
+            lines.append("Custom Instructions:")
+            lines.append("- " + instructions[:2000])
+
+    try:
+        documents = list(memory_user_collection(uid).where("active", "==", True).limit(MEMORY_MAX_ITEMS).stream())
+    except Exception:
+        documents = []
+    special = []
+    automatic = []
+    query_terms = set(re.findall(r"[a-z0-9]{3,}", str(message or "").lower()))
+    for document in documents:
+        data = document.to_dict() or {}
+        memory_type = str(data.get("memory_type") or ("special" if data.get("source") == "explicit" else "automatic"))
+        searchable = " ".join(str(data.get(field) or "") for field in ("category", "key", "value")).lower()
+        terms = set(re.findall(r"[a-z0-9]{3,}", searchable))
+        relevant = bool(query_terms.intersection(terms)) or bool(re.search(
+            r"\b(what|who|which|my|mine|remember|know|name|age|career|learning|goal)\b",
+            str(message or ""),
+            re.IGNORECASE,
+        ))
+        if relevant:
+            (special if memory_type == "special" else automatic).append(data)
+    if special:
+        lines.append("Special Saved Memories (high priority):")
+        lines.extend("- " + str(item.get("key")) + ": " + str(item.get("value")) for item in special[:12])
+    if automatic:
+        lines.append("Automatic Memories:")
+        lines.extend("- " + str(item.get("key")) + ": " + str(item.get("value")) for item in automatic[:12])
+    return "\n".join(lines)[:6000]
 
 
 @app.route("/api/memory", methods=["GET", "POST"])
@@ -991,8 +1062,23 @@ def memory_collection():
             return jsonify({"success": False, "message": "This memory value is empty, too long, or contains sensitive credentials."}), 400
         now = datetime.utcnow().isoformat()
         memory_id = memory_document_id(category, key)
-        collection.document(memory_id).set({"id": memory_id, "uid": account["uid"], "category": category, "key": key, "value": value, "source": "explicit", "confidence": 1.0, "active": True, "created_at": now, "updated_at": now}, merge=True)
-        return jsonify({"success": True, "memory": {"id": memory_id, "category": category, "key": key, "value": value}}), 201
+        memory_type = "special" if category == "special" else "automatic"
+        record = {
+            "id": memory_id,
+            "uid": account["uid"],
+            "category": category,
+            "key": key,
+            "value": value,
+            "source": "explicit",
+            "memory_type": memory_type,
+            "confidence": 1.0,
+            "active": True,
+            "created_at": now,
+            "updated_at": now,
+        }
+        collection.document(memory_id).set(record, merge=True)
+        memory_record_activity(account["uid"], "memory_saved", {"category": memory_type, "key": key})
+        return jsonify({"success": True, "memory": {"id": memory_id, "category": category, "memory_type": memory_type, "key": key, "value": value}}), 201
     except Exception as exc:
         app.logger.exception("Memory collection request failed for account %s: %s", account.get("uid"), exc)
         return jsonify({"success": False, "message": "Memory storage is unavailable."}), 503
@@ -1009,16 +1095,109 @@ def memory_item(memory_id):
         document = memory_user_collection(account["uid"]).document(memory_id)
         if request.method == "DELETE":
             document.delete()
+            memory_record_activity(account["uid"], "memory_deleted", {"id": memory_id})
             return jsonify({"success": True})
         payload = request.get_json(silent=True) or {}
         value = str(payload.get("value") or "").strip()
         if not value or len(value) > MEMORY_MAX_VALUE_LENGTH or memory_is_sensitive(value):
             return jsonify({"success": False, "message": "This memory value is invalid or sensitive."}), 400
         document.set({"value": value, "updated_at": datetime.utcnow().isoformat()}, merge=True)
+        memory_record_activity(account["uid"], "memory_updated", {"id": memory_id})
         return jsonify({"success": True})
     except Exception as exc:
         app.logger.exception("Memory item request failed for account %s: %s", account.get("uid"), exc)
         return jsonify({"success": False, "message": "Memory storage is unavailable."}), 503
+
+
+def _profile_photo_auth_uid():
+    account, error = mi_get_verified_account()
+    if error or not account:
+        return None
+    uid = str(account.get("uid") or "").strip()
+    return uid or None
+
+
+def _profile_photo_database_error():
+    app.logger.error("Profile photo storage is unavailable.")
+    return jsonify({"error": "Profile photo storage is temporarily unavailable."}), 503
+
+
+@app.route("/api/profile/photo", methods=["GET", "PUT", "DELETE"])
+def profile_photo():
+    uid = _profile_photo_auth_uid()
+    if not uid:
+        return jsonify({"error": "A valid Firebase sign-in is required."}), 401
+
+    if request.method == "GET":
+        try:
+            photo = mi_profile_photos.get_profile_photo(uid)
+        except mi_profile_photos.ProfilePhotoDatabaseUnavailable:
+            return _profile_photo_database_error()
+        except Exception:
+            return _profile_photo_database_error()
+
+        if photo is None:
+            return jsonify({"error": "Profile photo not found."}), 404
+        if photo["is_deleted"]:
+            response = jsonify({"error": "Profile photo has been removed."})
+            response.status_code = 410
+            response.headers["Cache-Control"] = "private, no-store"
+            response.vary.add("Authorization")
+            return response
+
+        image_data = photo["image_data"]
+        response = make_response(image_data, 200)
+        response.mimetype = photo["content_type"]
+        response.set_etag(hashlib.sha256(image_data).hexdigest())
+        response.headers["Cache-Control"] = "private, max-age=300, must-revalidate"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.vary.add("Authorization")
+        return response.make_conditional(request)
+
+    if request.method == "PUT":
+        if request.mimetype not in ("image/jpeg", "image/webp"):
+            return jsonify({"error": "Upload a JPEG or WebP image."}), 415
+        if request.content_length is not None and request.content_length > mi_profile_photos.MAX_UPLOAD_BYTES:
+            return jsonify({"error": "The image exceeds the 5 MiB upload limit."}), 413
+        image_data = request.stream.read(mi_profile_photos.MAX_UPLOAD_BYTES + 1)
+        if len(image_data) > mi_profile_photos.MAX_UPLOAD_BYTES:
+            return jsonify({"error": "The image exceeds the 5 MiB upload limit."}), 413
+
+        try:
+            normalized, content_type = mi_profile_photos.save_profile_photo(
+                uid,
+                image_data,
+                request.mimetype,
+            )
+        except mi_profile_photos.ProfilePhotoTooLarge:
+            return jsonify({"error": "The image exceeds the 5 MiB upload limit."}), 413
+        except mi_profile_photos.ProfilePhotoUnsupportedType:
+            return jsonify({"error": "Upload a JPEG or WebP image."}), 415
+        except mi_profile_photos.ProfilePhotoInvalid:
+            return jsonify({"error": "The selected image is invalid or too large to compress."}), 400
+        except mi_profile_photos.ProfilePhotoDatabaseUnavailable:
+            return _profile_photo_database_error()
+        except Exception:
+            return _profile_photo_database_error()
+
+        response = make_response(normalized, 200)
+        response.mimetype = content_type
+        response.headers["Cache-Control"] = "private, no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.vary.add("Authorization")
+        return response
+
+    try:
+        mi_profile_photos.remove_profile_photo(uid)
+    except mi_profile_photos.ProfilePhotoDatabaseUnavailable:
+        return _profile_photo_database_error()
+    except Exception:
+        return _profile_photo_database_error()
+
+    response = jsonify({"success": True})
+    response.headers["Cache-Control"] = "private, no-store"
+    response.vary.add("Authorization")
+    return response
 
 
 @app.route("/api/memory/extract", methods=["POST"])
@@ -1041,18 +1220,331 @@ def memory_extract():
             app.logger.exception("Memory deletion failed for account %s: %s", account.get("uid"), exc)
             return jsonify({"success": False, "saved": False, "message": "Memory could not be deleted."}), 503
 
+    special_key, special_value = memory_special_value(message)
+    if special_key:
+        try:
+            now = datetime.utcnow().isoformat()
+            memory_id = memory_document_id("special", special_key)
+            record = {
+                "id": memory_id,
+                "uid": account["uid"],
+                "category": "special",
+                "key": special_key,
+                "value": special_value,
+                "source": "explicit",
+                "memory_type": "special",
+                "confidence": 1.0,
+                "active": True,
+                "created_at": now,
+                "updated_at": now,
+            }
+            existing = memory_user_collection(account["uid"]).document(memory_id).get()
+            if existing.exists:
+                existing_data = existing.to_dict() or {}
+                if str(existing_data.get("value") or "") != special_value:
+                    return jsonify({
+                        "success": False,
+                        "saved": False,
+                        "message": "A special memory with this key already exists. Edit it in Personalization.",
+                    }), 409
+            memory_user_collection(account["uid"]).document(memory_id).set(record, merge=True)
+            memory_record_activity(account["uid"], "special_memory_saved", {"key": special_key})
+            return jsonify({"success": True, "saved": True, "memory": {"id": memory_id, "memory_type": "special", "key": special_key, "value": special_value}})
+        except Exception as exc:
+            app.logger.exception("Special memory save failed for account %s: %s", account.get("uid"), exc)
+            return jsonify({"success": False, "saved": False, "message": "Special memory could not be saved."}), 503
+
+    settings_snapshot = memory_settings_ref(account["uid"]).get()
+    settings = settings_snapshot.to_dict() if settings_snapshot.exists else {}
+    if settings.get("automatic_memory_enabled") is False:
+        return jsonify({"success": True, "saved": False, "paused": True})
+
     candidate = memory_extract_candidate(message)
     if not candidate:
         return jsonify({"success": True, "saved": False})
     try:
         now = datetime.utcnow().isoformat()
         memory_id = memory_document_id(candidate["category"], candidate["key"])
-        record = {"id": memory_id, "uid": account["uid"], **candidate, "active": True, "updated_at": now}
+        record = {
+            "id": memory_id,
+            "uid": account["uid"],
+            **candidate,
+            "memory_type": "automatic",
+            "active": True,
+            "created_at": now,
+            "updated_at": now,
+        }
         memory_user_collection(account["uid"]).document(memory_id).set(record, merge=True)
+        memory_record_activity(account["uid"], "automatic_memory_saved", {"key": candidate["key"]})
         return jsonify({"success": True, "saved": True, "memory": {"id": memory_id, **candidate}})
     except Exception as exc:
         app.logger.exception("Automatic memory save failed for account %s: %s", account.get("uid"), exc)
         return jsonify({"success": False, "saved": False, "message": "Memory could not be saved."}), 503
+
+
+def memory_settings_ref(uid):
+    return _firestore_database().collection("users").document(uid).collection("settings").document("personalization")
+
+
+def memory_profile_ref(uid):
+    return _firestore_database().collection("users").document(uid).collection("personalization").document("profile")
+
+
+def memory_activity_ref(uid):
+    return _firestore_database().collection("users").document(uid).collection("memory_activity")
+
+
+def memory_record_activity(uid, action, details=None):
+    now = datetime.utcnow().isoformat()
+    record_id = secrets.token_hex(12)
+    memory_activity_ref(uid).document(record_id).set({
+        "id": record_id,
+        "action": str(action),
+        "details": details or {},
+        "created_at": now,
+    })
+
+
+def personalization_defaults():
+    return {
+        "automatic_memory_enabled": True,
+        "personality": "Friendly",
+        "response_length": "Balanced",
+        "explanation_level": "Simple",
+        "preferred_language": "English",
+        "formatting": "Default",
+        "examples_preference": True,
+        "step_by_step": False,
+        "custom_instructions": "",
+    }
+
+
+def memory_special_value(message):
+    text = str(message or "").strip()
+    if not MEMORY_EXPLICIT_PATTERN.search(text):
+        return ""
+    patterns = (
+        r"\b(?:remember this|save this|keep this permanently|save permanently|save to my memory|remember that|never forget|don't forget)\s*:?\s*(.+)",
+        r"\bmy\s+([a-z][a-z0-9 _-]{1,50})\s+(?:is|are|=|:)\s+(.+)",
+    )
+    for pattern in patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
+        if match:
+            if match.lastindex and match.lastindex >= 2:
+                key = re.sub(r"[^a-z0-9]+", "_", match.group(1).lower()).strip("_")
+                value = re.sub(r"\s+", " ", match.group(2)).strip(" .,!?")
+            else:
+                key = "important_instruction"
+                value = re.sub(r"\s+", " ", match.group(1)).strip(" .,!?")
+            if key and value and len(value) <= MEMORY_MAX_VALUE_LENGTH and not memory_is_sensitive(value):
+                return key, value
+    return "", ""
+
+
+def memory_process_message(uid, message):
+    if not uid or memory_is_sensitive(message):
+        return {"saved": False, "type": None}
+    forget_key = memory_forget_key(message)
+    if forget_key:
+        removed = 0
+        for document in memory_user_collection(uid).where("active", "==", True).limit(MEMORY_MAX_ITEMS).stream():
+            if str((document.to_dict() or {}).get("key") or "") == forget_key:
+                document.reference.delete()
+                removed += 1
+        if removed:
+            memory_record_activity(uid, "memory_deleted", {"key": forget_key})
+        return {"saved": False, "forgotten": removed}
+
+    special_key, special_value = memory_special_value(message)
+    if special_key:
+        memory_id = memory_document_id("special", special_key)
+        document = memory_user_collection(uid).document(memory_id)
+        existing = document.get()
+        if existing.exists:
+            existing_data = existing.to_dict() or {}
+            if str(existing_data.get("value") or "") != special_value:
+                return {"saved": False, "conflict": True, "type": "special"}
+        now = datetime.utcnow().isoformat()
+        document.set({
+            "id": memory_id,
+            "uid": uid,
+            "category": "special",
+            "key": special_key,
+            "value": special_value,
+            "source": "explicit",
+            "memory_type": "special",
+            "confidence": 1.0,
+            "active": True,
+            "created_at": now,
+            "updated_at": now,
+        }, merge=True)
+        memory_record_activity(uid, "special_memory_saved", {"key": special_key})
+        return {"saved": True, "type": "special", "key": special_key, "value": special_value}
+
+    settings_snapshot = memory_settings_ref(uid).get()
+    settings = settings_snapshot.to_dict() if settings_snapshot.exists else {}
+    if settings.get("automatic_memory_enabled") is False:
+        return {"saved": False, "paused": True}
+
+    candidate = memory_extract_candidate(message)
+    if not candidate:
+        return {"saved": False, "type": None}
+    now = datetime.utcnow().isoformat()
+    memory_id = memory_document_id(candidate["category"], candidate["key"])
+    memory_user_collection(uid).document(memory_id).set({
+        "id": memory_id,
+        "uid": uid,
+        **candidate,
+        "memory_type": "automatic",
+        "active": True,
+        "created_at": now,
+        "updated_at": now,
+    }, merge=True)
+    memory_record_activity(uid, "automatic_memory_saved", {"key": candidate["key"]})
+    return {"saved": True, "type": "automatic", "key": candidate["key"], "value": candidate["value"]}
+
+
+@app.route("/api/personalization", methods=["GET", "PATCH"])
+def personalization_collection():
+    account, error = mi_get_verified_account()
+    if error or not account:
+        return jsonify({"success": False, "message": error or "Authentication required."}), 401
+    uid = account["uid"]
+    try:
+        settings_snapshot = memory_settings_ref(uid).get()
+        settings = personalization_defaults()
+        if settings_snapshot.exists:
+            settings.update(settings_snapshot.to_dict() or {})
+
+        profile_snapshot = memory_profile_ref(uid).get()
+        profile = profile_snapshot.to_dict() if profile_snapshot.exists else {}
+
+        if request.method == "GET":
+            return jsonify({
+                "success": True,
+                "profile": profile,
+                "settings": settings,
+            })
+
+        payload = request.get_json(silent=True) or {}
+        if not isinstance(payload, dict):
+            return jsonify({"success": False, "message": "Invalid personalization data."}), 400
+
+        scalar_fields = (
+            "personality", "response_length", "explanation_level",
+            "preferred_language", "formatting", "custom_instructions",
+        )
+        boolean_fields = ("automatic_memory_enabled", "examples_preference", "step_by_step")
+        allowed_values = {
+            "personality": {"Friendly", "Professional", "Casual", "Formal", "Creative", "Analytical", "Educational"},
+            "response_length": {"Short", "Balanced", "Detailed"},
+            "explanation_level": {"Simple", "Advanced"},
+            "preferred_language": {"English", "Sinhala", "Tamil"},
+            "formatting": {"Default", "Bullets", "Numbered", "Table"},
+        }
+        updates = {"updated_at": datetime.utcnow().isoformat(), "uid": uid}
+        for key in scalar_fields:
+            if key not in payload:
+                continue
+            value = str(payload[key]).strip()
+            if key == "custom_instructions":
+                value = value[:2000]
+            if key in allowed_values and value not in allowed_values[key]:
+                return jsonify({"success": False, "message": "Invalid value for " + key + "."}), 400
+            updates[key] = value
+        for key in boolean_fields:
+            if key in payload:
+                if not isinstance(payload[key], bool):
+                    return jsonify({"success": False, "message": "Invalid value for " + key + "."}), 400
+                updates[key] = payload[key]
+
+        if "profile" in payload:
+            profile_payload = payload["profile"]
+            if not isinstance(profile_payload, dict):
+                return jsonify({"success": False, "message": "Invalid profile data."}), 400
+            profile_allowed = {
+                "full_name", "preferred_name", "age", "date_of_birth",
+                "education_level", "school", "preferred_language",
+                "interests", "skills", "learning_goals", "personal_goals", "other_preferences",
+            }
+            sanitized_profile = {
+                key: str(value).strip()[:1000]
+                for key, value in profile_payload.items()
+                if key in profile_allowed and value is not None
+            }
+            for key in ("age",):
+                if key in sanitized_profile and sanitized_profile[key]:
+                    if not re.fullmatch(r"\d{1,3}", sanitized_profile[key]):
+                        return jsonify({"success": False, "message": "Age must be a number."}), 400
+            sanitized_profile.update({
+                "uid": uid,
+                "consent": True,
+                "updated_at": datetime.utcnow().isoformat(),
+            })
+            memory_profile_ref(uid).set(sanitized_profile, merge=True)
+            profile = {**profile, **sanitized_profile}
+            memory_record_activity(uid, "profile_updated", {"fields": sorted(sanitized_profile.keys())})
+
+        memory_settings_ref(uid).set(updates, merge=True)
+        memory_record_activity(uid, "personalization_updated", {"fields": sorted(updates.keys())})
+        settings.update(updates)
+        settings.pop("uid", None)
+        return jsonify({"success": True, "profile": profile, "settings": settings})
+    except Exception as exc:
+        app.logger.exception("Personalization request failed for account %s: %s", uid, exc)
+        return jsonify({"success": False, "message": "Personalization could not be updated."}), 503
+
+
+@app.route("/api/personalization/memories", methods=["GET", "DELETE"])
+def personalization_memories():
+    account, error = mi_get_verified_account()
+    if error or not account:
+        return jsonify({"success": False, "message": error or "Authentication required."}), 401
+    uid = account["uid"]
+    try:
+        collection = memory_user_collection(uid)
+        if request.method == "DELETE":
+            category = str((request.get_json(silent=True) or {}).get("category") or "").strip()
+            if category not in {"automatic", "special"}:
+                return jsonify({"success": False, "message": "Invalid memory category."}), 400
+            removed = 0
+            for document in collection.limit(MEMORY_MAX_ITEMS).stream():
+                data = document.to_dict() or {}
+                if str(data.get("memory_type") or ("special" if data.get("source") == "explicit" else "automatic")) == category:
+                    document.reference.delete()
+                    removed += 1
+            memory_record_activity(uid, "category_cleared", {"category": category, "removed": removed})
+            return jsonify({"success": True, "removed": removed})
+
+        memories = []
+        for document in collection.where("active", "==", True).limit(MEMORY_MAX_ITEMS).stream():
+            item = document.to_dict() or {}
+            item["id"] = document.id
+            item["memory_type"] = item.get("memory_type") or ("special" if item.get("source") == "explicit" else "automatic")
+            memories.append(item)
+        return jsonify({"success": True, "memories": memories})
+    except Exception as exc:
+        app.logger.exception("Personalization memory request failed for account %s: %s", uid, exc)
+        return jsonify({"success": False, "message": "Memory data is unavailable."}), 503
+
+
+@app.route("/api/personalization/activity", methods=["GET"])
+def personalization_activity():
+    account, error = mi_get_verified_account()
+    if error or not account:
+        return jsonify({"success": False, "message": error or "Authentication required."}), 401
+    try:
+        activity = []
+        collection = memory_activity_ref(account["uid"])
+        for document in collection.limit(50).stream():
+            item = document.to_dict() or {}
+            item["id"] = document.id
+            activity.append(item)
+        activity.sort(key=lambda item: str(item.get("created_at") or ""), reverse=True)
+        return jsonify({"success": True, "activity": activity[:50]})
+    except Exception as exc:
+        app.logger.exception("Personalization activity request failed for account %s: %s", account["uid"], exc)
+        return jsonify({"success": False, "message": "Memory activity is unavailable."}), 503
 
 
 def mi_require_verified_account(function):
@@ -2985,6 +3477,13 @@ def _handle_chat_request(payload=None):
         [] if payload.get("_whatsapp_private_history") is True else history,
     )
 
+    try:
+        chat_account, chat_account_error = mi_get_verified_account()
+        if not chat_account_error and chat_account:
+            memory_process_message(chat_account["uid"], user_message)
+    except Exception as exc:
+        app.logger.warning("Chat memory processing failed: %s", type(exc).__name__)
+
     memory_context = memory_context_for_message(user_message)
 
     if memory_context:
@@ -3866,6 +4365,13 @@ def api_chat_stream():
         history,
         include_sources=True,
     )
+
+    try:
+        chat_account, chat_account_error = mi_get_verified_account()
+        if not chat_account_error and chat_account:
+            memory_process_message(chat_account["uid"], user_message)
+    except Exception as exc:
+        app.logger.warning("Streaming chat memory processing failed: %s", type(exc).__name__)
 
     memory_context = memory_context_for_message(user_message)
 

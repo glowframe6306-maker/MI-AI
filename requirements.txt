@@ -8,3 +8,5 @@ firebase-admin>=6.5.0
 phonenumbers>=8.13.55
 
 requests>=2.31.0
+Pillow>=11.0,<13
+psycopg[binary,pool]>=3.2,<4
